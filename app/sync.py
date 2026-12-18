@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.models import District, Observation, Place, Reading, WeatherObs
 
-AIR_PRIORITY = ["openaq", "open_meteo_air", "aqicn"]   # PM2.5: first available source wins for each hour
-WEATHER_PRIORITY = ["open_meteo", "met_no", "openweathermap"]   # first available source wins for each hour
+AIR_PRIORITY = ["openaq", "sensor_community", "open_meteo_air", "aqicn"]   # PM2.5: first available source wins for each hour
+WEATHER_PRIORITY = ["open_meteo", "met_no", "openweathermap", "yandex_weather", "google_weather"]   # first available source wins for each hour
 
 
 def sync_districts(db: Session) -> dict:

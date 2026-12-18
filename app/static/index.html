@@ -18,6 +18,7 @@
       <button class="tab" data-tab="model" role="tab" data-i18n="tab_model">Качество модели</button>
     </nav>
     <div class="prefs">
+      <span id="fresh" class="chip" aria-live="polite"></span>
       <select id="lang" aria-label="Language">
         <option value="ru">RU</option>
         <option value="en">EN</option>
@@ -85,8 +86,9 @@
       <div id="air-status" class="status" role="status"></div>
       <div id="air-coverage" class="muted coverage" aria-live="polite"></div>
       <div id="air-verdict" class="verdict" hidden></div>
+      <div id="air-bars" class="block air-bars" hidden></div>
       <div class="table-wrap"><table id="air-table" hidden>
-        <thead><tr><th data-i18n="col_ahead">Через, ч</th><th data-i18n="col_pm">PM2.5 прогноз, µg/m³</th><th data-i18n="col_p">P(ниже порога)</th></tr></thead>
+        <thead><tr><th data-i18n="col_ahead">Через, ч</th><th data-i18n="col_pm">PM2.5 прогноз, мкг/м³</th><th data-i18n="col_p">P(ниже порога)</th></tr></thead>
         <tbody></tbody>
       </table></div>
       <div id="air-attr" class="attribution"></div>
@@ -94,6 +96,11 @@
     </section>
     <section id="map" class="panel">
       <div class="map-legend" data-i18n="map_hint">Маркеры: места (тропы) и районы. Клик — открыть на соответствующей вкладке.</div>
+      <div class="controls map-controls">
+        <label><span data-i18n="map_param">Параметр</span>
+          <select id="map-param" aria-describedby="map-param-note"></select></label>
+      </div>
+      <div id="map-param-note" class="map-note muted" aria-live="polite"></div>
       <div id="map-canvas" class="map-canvas" role="region" aria-label="Map"></div>
       <div class="attribution map-attr">
         <span data-i18n="map_tiles">Карта: © OpenStreetMap contributors</span> · <a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a>

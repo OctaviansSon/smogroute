@@ -1,6 +1,10 @@
 // Translations. Keys are used by data-i18n attributes and by app.js. Backend values (reasons, verdicts) are mapped here.
 const I18N = {
   ru: {
+    unit_pm: "мкг/м³", bars_title: "Вероятность, что PM2.5 будет ниже порога, по часам", bars_hint: "Зелёный — порог выполняется с вероятностью 50% и выше, красный — ниже.",
+    fresh_label: "Данные", fresh_none: "Данных пока нет", sources_ok: "источников в норме", min: "мин",
+    legend_temp: "Линия — температура на высоте тропы", legend_score: "Столбцы — балл (0–100), цвет — оценка", legend_hover: "Наведите на точку, чтобы увидеть значения", no_temp: "Нет данных о температуре за этот период.",
+    map_param: "Параметр на карте", map_radius: "радиус покрытия", km: "км", map_no_radius: "Выберите параметр, чтобы увидеть радиус покрытия на карте.",
     chart_title: "Температура и балл по часам", chart_legend: "Линия — температура на высоте тропы, столбцы — балл (0–100)", table_title: "Почасовая таблица", agreement: "Сверка источников", variable: "Переменная",
     tab_model: "Качество модели", model_title: "Точность модели по районам", model_lead: "Ошибка (MAE, µg/m³) на последних 30% данных. Модель сравнивается с двумя простыми методами: persistence (последнее значение) и climatology (среднее по часу суток). Меньше — лучше.", col_district: "Район", col_h: "Горизонт, ч", col_model: "Модель", empty_title: "Данных пока нет", empty_hint: "Запустите сбор данных в терминале:", empty_copy: "Скопировать команду", copied: "Скопировано", loaded: "Данные обновлены", net_error: "Нет связи с сервером", model_best: "лучший метод",
     tab_trails: "Тропы", tab_air: "Воздух", tab_map: "Карта", map_hint: "Маркеры: тропы (места) и районы. Клик по маркеру открывает его на соответствующей вкладке.", map_tiles: "Карта: © OpenStreetMap contributors", map_trail: "Тропа", map_district: "Район", map_open: "Открыть", place: "Место", start: "Начало", end: "Конец", reference: "Эталон",
@@ -8,7 +12,7 @@ const I18N = {
     theme_dark: "Тёмная", col_time: "Время (UTC)", col_wind: "Ветер, м/с", col_gust: "Порывы, м/с",
     col_precip: "Осадки, мм", col_prob: "Вер. осадков", col_score: "Балл", col_verdict: "Оценка",
     district: "Район", profile: "Профиль", hours_ahead: "Часов вперёд", p_general: "Общий", p_child: "Ребёнок",
-    p_asthma: "Астма", p_runner: "Бег", col_ahead: "Через, ч", col_pm: "PM2.5 прогноз, µg/m³", col_p: "P(ниже порога)",
+    p_asthma: "Астма", p_runner: "Бег", col_ahead: "Через, ч", col_pm: "PM2.5 прогноз, мкг/м³", col_p: "P(ниже порога)",
     disclaimer: "Поддержка решений, не медицинская рекомендация. Пороги настраиваемые.",
     trail_height: "Высота тропы", best_hour: "Лучший час", good_hours: "Часов хорошо", ref_used: "Эталон",
     agreement: "Сверка источников: среднее расхождение с эталоном", outliers: "выбросов",
@@ -27,6 +31,10 @@ const I18N = {
     footer_note: "Данные не хранятся в браузере. Всё считается на сервере.",
   },
   en: {
+    unit_pm: "µg/m³", bars_title: "Chance PM2.5 stays under the threshold, by hour", bars_hint: "Green: at least 50% chance under the threshold. Red: below 50%.",
+    fresh_label: "Data", fresh_none: "No data yet", sources_ok: "sources healthy", min: "min",
+    legend_temp: "Line: temperature at trail elevation", legend_score: "Bars: score (0–100), colour: verdict", legend_hover: "Hover a point to see its values", no_temp: "No temperature data for this period.",
+    map_param: "Map parameter", map_radius: "coverage radius", km: "km", map_no_radius: "Choose a parameter to see its coverage radius on the map.",
     chart_title: "Temperature and score by hour", chart_legend: "Line: temperature at trail elevation. Bars: score (0–100)", table_title: "Hourly table", agreement: "Source agreement", variable: "Variable",
     tab_model: "Model quality", model_title: "Model accuracy by district", model_lead: "Error (MAE, µg/m³) on the last 30% of data. The model is compared with two simple methods: persistence (last value) and climatology (mean for the hour of day). Lower is better.", col_district: "District", col_h: "Horizon, h", col_model: "Model", empty_title: "No data yet", empty_hint: "Run data collection in a terminal:", empty_copy: "Copy command", copied: "Copied", loaded: "Data updated", net_error: "No connection to the server", model_best: "best method",
     tab_trails: "Trails", tab_air: "Air", tab_map: "Map", map_hint: "Markers: trails (places) and districts. Click a marker to open it on its tab.", map_tiles: "Map: © OpenStreetMap contributors", map_trail: "Trail", map_district: "District", map_open: "Open", place: "Place", start: "From", end: "To", reference: "Reference",

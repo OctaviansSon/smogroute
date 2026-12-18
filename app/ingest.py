@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import IngestRun, Observation, Place
-from app.sources import aqicn, met_no, open_meteo, open_meteo_air, openaq, openweathermap, yandex_weather
+from app.sources import aqicn, google_weather, met_no, open_meteo, open_meteo_air, openaq, openweathermap, sensor_community, yandex_weather
 from app.sources.base import ParseResult
 from app.sources.registry import SOURCES, key_for
 
@@ -32,6 +32,10 @@ def fetch_source(name: str, place: Place, start: datetime, end: datetime, sensor
         return openaq.fetch(sensor_id, start, end, key_for(SOURCES[name]))
     if name == "yandex_weather":
         return yandex_weather.fetch(place.lat, place.lon, key_for(SOURCES[name]))
+    if name == "google_weather":
+        return google_weather.fetch(place.lat, place.lon, key_for(SOURCES[name]))
+    if name == "sensor_community":
+        return sensor_community.fetch(place.lat, place.lon)
     if name == "open_meteo_air":
         return open_meteo_air.fetch(place.lat, place.lon, start.date(), end.date())
     if name == "aqicn":

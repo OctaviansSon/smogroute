@@ -31,6 +31,21 @@ services:
       - backend
     restart: unless-stopped
 
+  # Loads data on start (7 days of history), then refreshes every hour and logs a monitor summary.
+  # No port is published; read its log with: docker compose logs -f worker
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    command: ["python", "scripts/autoload.py"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+
 volumes:
   pgdata:
 

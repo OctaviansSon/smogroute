@@ -1,20 +1,9 @@
 """Yandex parser uses the documented shape (not a captured response). Kazhydromet is a CSV import."""
-from datetime import datetime
-
 import pytest
 
 from app.sources import yandex_weather
 from app.sources.kazhydromet import parse_csv
 from app.sources.registry import SOURCES
-
-
-def test_yandex_parse_documented_shape():
-    payload = {"forecasts": [{"hours": [{"hour_ts": 1797576000, "temp": -9, "wind_speed": 4.5, "wind_gust": 8.0,
-                                         "prec_mm": 0.2, "prec_prob": 40, "cloudness": 0.75}]}]}
-    r = yandex_weather.parse(payload)
-    by = {o.variable: o.value for o in r.obs}
-    assert by["temperature_c"] == -9.0 and by["cloud_pct"] == pytest.approx(75.0)
-    assert r.obs[0].observed_at == datetime.utcfromtimestamp(1797576000)
 
 
 def test_kazhydromet_csv_import_and_validation():

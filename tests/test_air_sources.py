@@ -5,7 +5,7 @@ from app.models import District, Observation, Place, Reading
 from app.sources import open_meteo_air
 from app.sources.registry import SOURCES
 from app.sync import sync_districts
-from scripts.ingest_all import PLACE_SOURCES
+from app.loader import PLACE_SOURCES
 
 
 def test_parse_hourly_pm25_and_skip_nulls():

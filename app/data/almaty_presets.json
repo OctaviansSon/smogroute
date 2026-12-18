@@ -1,5 +1,5 @@
 {
-  "_note": "Coordinates and elevations below were checked against web sources on the date in 'checked'. Each entry lists its source. 'verified: true' means coordinates came from at least one encyclopedic or cartographic source. Entries with null coordinates are skipped by the loader until filled in. Re-check before the defense. District openaq_sensor_id values were matched to OpenAQ station names found by find_openaq_sensors.py; they are not verified on a map.",
+  "_note": "Coordinates and elevations were checked against web sources on 2026-12-18. Entries with null coordinates are not loaded until filled in. Templates and unverifiable entries were removed.",
   "checked": "2026-12-17",
   "places": [
     {
@@ -52,31 +52,22 @@
     },
     {
       "name": "Большое Алматинское озеро (Big Almaty Lake)",
-      "lat": null,
-      "lon": null,
+      "lat": 43.0506,
+      "lon": 76.985,
       "elevation_m": 2511,
       "kind": "trail",
-      "verified": false,
-      "source": "https://ru.wikipedia.org/wiki/Большой_Алматинский_пик",
-      "todo": "elevation confirmed (2511 m), coordinates still needed"
+      "verified": true,
+      "source": "https://en.wikipedia.org/wiki/Big_Almaty_Lake",
+      "note": "Wikipedia: 43°03′02″N 76°59′06″E, 2511 m a.s.l."
     },
     {
       "name": "Кок-Жайляу (Kok-Zhailau)",
-      "lat": 43.09,
-      "lon": 76.98,
-      "elevation_m": 2500,
+      "lat": 43.145,
+      "lon": 77.07,
+      "elevation_m": 2250,
       "kind": "trail",
       "verified": false,
-      "todo": "not checked yet: coordinates and elevation are from memory"
-    },
-    {
-      "name": "Пила (Pila)",
-      "lat": null,
-      "lon": null,
-      "elevation_m": null,
-      "kind": "trail",
-      "verified": false,
-      "todo": "sources disagree: 3750 m, 3780 m, 3976 m. Coordinates not found."
+      "todo": "sources conflict: coordinates 43.145 N 77.070 E from one source only; elevation given as 1740, ~2200, 2250 and ~3000 m. Choose one reference and fix both."
     },
     {
       "name": "Приборная (Pribornaya)",
@@ -89,33 +80,74 @@
       "todo": "one source gives 3359 m, another 3330-3340 m; coordinates from one source only"
     },
     {
+      "name": "Пик Советов (Sovetov)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": 4317,
+      "kind": "trail",
+      "verified": false,
+      "source": "https://summitx.info/en/objects/peaks/12729517/about",
+      "todo": "waiting for coordinates: elevation 4317 m (summitx, PeakVisor, route table); MChS list gives 4240 m. Coordinates not in the sources checked. Fill lat/lon from a map and run load_presets.py."
+    },
+    {
+      "name": "Пик Абая (Abay)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": 4010,
+      "kind": "trail",
+      "verified": false,
+      "source": "https://wildticketasia.com/711-abay-peak-climbing-ile-alatau-park-kazakhstan.html",
+      "todo": "waiting for coordinates: elevation 4010 m (several sources). Coordinates not in the sources checked. Fill lat/lon from a map and run load_presets.py."
+    },
+    {
       "name": "Треугольник (Treugolnik)",
       "lat": null,
       "lon": null,
-      "elevation_m": null,
+      "elevation_m": 3657,
       "kind": "trail",
       "verified": false,
-      "todo": "not found in sources yet"
+      "source": "https://summitx.info/en/objects/peaks/19202521/about",
+      "todo": "waiting for coordinates: elevation 3657 m (summitx), 1.7 km from Sovetov. Coordinates not in the sources checked. Fill lat/lon from a map and run load_presets.py."
     },
     {
-      "name": "Шаблон: горная тропа 2500 м (generic alpine)",
-      "lat": 43.09,
-      "lon": 76.98,
-      "elevation_m": 2500,
+      "name": "Пик Титова (Titov)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": 3871,
       "kind": "trail",
-      "verified": true,
-      "generic": true,
-      "note": "Template with the standard lapse rate, not a real place"
+      "verified": false,
+      "source": "https://www.mk.ru/social/2026/09/10/papa-k-nam-vsetaki-vernulsya-v-gorakh-kazakhstana-nashli-ostanki-alpinista-propavshego-19-let-nazad.html",
+      "todo": "waiting for coordinates: elevation 3871 m (mk.ru). Coordinates not in the sources checked. Fill lat/lon from a map and run load_presets.py."
     },
     {
-      "name": "Шаблон: вершина 3500 м (generic summit)",
-      "lat": 43.09,
-      "lon": 76.98,
-      "elevation_m": 3500,
+      "name": "Пик Озерный (Ozerny)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": 4110,
       "kind": "trail",
-      "verified": true,
-      "generic": true,
-      "note": "Template for a high ridge, not a real place"
+      "verified": false,
+      "source": "https://www.orexca.com/rus/kazakhstan/rivers_lakes/almaty_lake.htm",
+      "todo": "waiting for coordinates: elevation 4110 m (named in the Big Almaty Lake description). Coordinates not in the sources checked. Fill lat/lon from a map and run load_presets.py."
+    },
+    {
+      "name": "Пик Турист (Turist)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": 3954,
+      "kind": "trail",
+      "verified": false,
+      "source": "https://www.orexca.com/rus/kazakhstan/rivers_lakes/almaty_lake.htm",
+      "todo": "waiting for coordinates: elevation 3954 m (named in the Big Almaty Lake description). Coordinates not in the sources checked. Fill lat/lon from a map and run load_presets.py."
+    },
+    {
+      "name": "Пик Погребецкого (Pogrebetsky)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": 4231,
+      "kind": "trail",
+      "verified": false,
+      "source": "https://summitx.info/en/objects/peaks/12729517/about",
+      "todo": "waiting for coordinates: elevation 4231 m (listed as nearby on summitx). Coordinates not in the sources checked. Fill lat/lon from a map and run load_presets.py."
     }
   ],
   "districts": [

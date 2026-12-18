@@ -1,8 +1,9 @@
-"""Yandex Weather API (needs YANDEX_WEATHER_KEY, paid tiers and a demo key). Docs: yandex.ru/dev/weather/doc/ru/concepts/api
+"""Yandex Weather, GraphQL API: hourly forecast for a point. Docs: yandex.ru/dev/weather/doc/ru/concepts/forecast
 
-NOTE: field names below follow the public documentation as read when this was written. They were NOT checked
-against a live response from the build environment. On the first real call, compare the raw JSON with parse()
-and fix any mismatch; the tests use a fixture in the documented shape, not a captured response.
+Request: POST https://api.weather.yandex.ru/graphql/query with header X-Yandex-Weather-Key.
+Fields used (as in the documentation): time (ISO 8601 with offset), temperature (°C), windSpeed (m/s).
+Hours are returned in the point's local time with an offset; they are converted to naive UTC here.
+Not checked against a live response from this environment: compare the first real JSON with parse().
 """
 from datetime import datetime, timezone
 
@@ -11,29 +12,33 @@ import httpx
 from app.sources.base import WEATHER_VARS, Obs, ParseResult
 
 NAME = "yandex_weather"
-URL = "https://api.weather.yandex.ru/v2/forecast"
+URL = "https://api.weather.yandex.ru/graphql/query"
+DAYS = 2
+
+
+def build_query(lat: float, lon: float, days: int = DAYS) -> str:
+    return ("{ weatherByPoint(request: {lat: %s, lon: %s}) { forecast { days(limit: %d) { "
+            "hours { time temperature windSpeed } } } } }") % (lat, lon, days)
 
 
 def parse(payload: dict) -> ParseResult:
-    out = ParseResult(model_elevation_m=None)
-    for day in payload.get("forecasts", []):
-        for h in day.get("hours", []):
-            ts = h.get("hour_ts")
-            if ts is None:
-                continue
-            t = datetime.fromtimestamp(ts, tz=timezone.utc).replace(tzinfo=None)
-            mapping = [("temp", "temperature_c"), ("wind_speed", "wind_ms"), ("wind_gust", "gust_ms"),
-                       ("prec_mm", "precip_mm"), ("prec_prob", "precip_prob_pct")]
-            for src, var in mapping:
-                if h.get(src) is not None:
-                    out.obs.append(Obs(var, t, float(h[src]), WEATHER_VARS[var]))
-            if h.get("cloudness") is not None:
-                out.obs.append(Obs("cloud_pct", t, float(h["cloudness"]) * 100, WEATHER_VARS["cloud_pct"]))
+    out = ParseResult()
+    days = (((payload.get("data") or {}).get("weatherByPoint") or {}).get("forecast") or {}).get("days") or []
+    for day in days:
+        for h in day.get("hours") or []:
+            t = datetime.fromisoformat(h["time"]).astimezone(timezone.utc).replace(tzinfo=None)
+            if h.get("temperature") is not None:
+                out.obs.append(Obs("temperature_c", t, float(h["temperature"]), WEATHER_VARS["temperature_c"]))
+            if h.get("windSpeed") is not None:
+                out.obs.append(Obs("wind_ms", t, float(h["windSpeed"]), WEATHER_VARS["wind_ms"]))
     return out
 
 
-def fetch(lat: float, lon: float, api_key: str, timeout: float = 15) -> ParseResult:
-    r = httpx.get(URL, params={"lat": lat, "lon": lon, "hours": "true", "limit": 2},
-                  headers={"X-Yandex-Weather-Key": api_key}, timeout=timeout)
+def fetch(lat: float, lon: float, api_key: str, timeout: float = 20) -> ParseResult:
+    r = httpx.post(URL, json={"query": build_query(lat, lon)},
+                   headers={"X-Yandex-Weather-Key": api_key, "Content-Type": "application/json"}, timeout=timeout)
     r.raise_for_status()
-    return parse(r.json())
+    payload = r.json()
+    if payload.get("errors"):
+        raise ValueError(f"Yandex GraphQL error: {payload['errors'][0].get('message')}")
+    return parse(payload)

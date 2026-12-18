@@ -26,6 +26,7 @@
 
   // ---- tabs ----
   document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => {
+    writeParams({ tab: btn.dataset.tab });
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.tab));
   }));
@@ -129,45 +130,79 @@
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     return n;
   };
+  // Round the temperature step to 1, 2 or 5 units so ticks land on readable values.
+  const niceStep = (span) => {
+    const raw = Math.max(span, 4) / 5;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw / pow;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
+  };
+  const legendNode = () => {
+    const box = el("div", null, "chart-legend");
+    box.append(el("span", t("legend_temp"), "lg lg-line"), el("span", t("legend_score"), "lg lg-bar"), el("span", t("legend_hover"), "muted"));
+    return box;
+  };
   const renderChart = (hours) => {
     const host = $("trail-chart"); host.replaceChildren();
     if (!hours.length) return;
-    const W = 760, H = 220, padL = 44, padR = 44, padT = 18, padB = 30;
-    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("chart_title") });
+    const narrow = window.matchMedia("(max-width: 719px)").matches;
+    const W = narrow ? 420 : 880, H = narrow ? 300 : 340;
+    const padL = narrow ? 40 : 56, padR = narrow ? 44 : 70, padT = 18, padB = narrow ? 52 : 54;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
     const temps = hours.map((h) => h.temperature_c).filter((v) => v != null);
-    const tMin = Math.min(...temps, 0) - 2, tMax = Math.max(...temps, 0) + 2;
-    const x = (i) => padL + (hours.length === 1 ? 0 : i * (W - padL - padR) / (hours.length - 1));
-    const yT = (v) => padT + (1 - (v - tMin) / (tMax - tMin || 1)) * (H - padT - padB);
-    const yS = (v) => padT + (1 - v / 100) * (H - padT - padB);
-    // zero line for temperature
-    svg.append(svgEl("line", { x1: padL, x2: W - padR, y1: yT(0), y2: yT(0), class: "chart-zero" }));
-    // score bars (behind)
-    hours.forEach((h, i) => {
-      const bw = Math.max(6, (W - padL - padR) / hours.length * 0.55);
-      svg.append(svgEl("rect", { x: x(i) - bw / 2, y: yS(h.score), width: bw, height: (H - padB) - yS(h.score),
-        class: `chart-bar ${h.verdict}` }));
-    });
-    // temperature line
-    const pts = hours.map((h, i) => h.temperature_c == null ? null : `${x(i)},${yT(h.temperature_c)}`).filter(Boolean).join(" ");
-    if (pts) svg.append(svgEl("polyline", { points: pts, class: "chart-line" }));
-    hours.forEach((h, i) => {
-      if (h.temperature_c != null) svg.append(svgEl("circle", { cx: x(i), cy: yT(h.temperature_c), r: 3, class: "chart-dot" }));
-      if (i % Math.ceil(hours.length / 8) === 0) {
-        const lbl = svgEl("text", { x: x(i), y: H - 8, "text-anchor": "middle", class: "chart-tick" });
-        lbl.textContent = localTime(h.observed_at).slice(11);
-        svg.append(lbl);
-      }
-    });
-    [tMin + 2, (tMin + tMax) / 2, tMax - 2].forEach((v) => {
-      const lbl = svgEl("text", { x: padL - 8, y: yT(v) + 4, "text-anchor": "end", class: "chart-tick" });
+    if (!temps.length) { host.append(el("div", t("no_temp"), "muted")); return; }
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("chart_title") });
+    const rawMin = Math.min(...temps), rawMax = Math.max(...temps);
+    const step = niceStep(rawMax - rawMin);
+    const tMin = Math.floor((rawMin - 1) / step) * step, tMax = Math.ceil((rawMax + 1) / step) * step;
+    const n = hours.length;
+    const x = (i) => padL + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
+    const yT = (v) => padT + (1 - (v - tMin) / (tMax - tMin)) * plotH;
+    const yS = (v) => padT + (1 - v / 100) * plotH;
+    // horizontal grid and temperature labels on the left
+    for (let v = tMin; v <= tMax + 1e-9; v += step) {
+      const y = yT(v);
+      const isZero = Math.abs(v) < 1e-9;
+      svg.append(svgEl("line", { x1: padL, x2: W - padR, y1: y, y2: y, class: isZero ? "chart-zero" : "chart-grid" }));
+      const lbl = svgEl("text", { x: padL - 8, y: y + 4, "text-anchor": "end", class: "chart-tick" });
       lbl.textContent = `${Math.round(v)}°`; svg.append(lbl);
-    });
+    }
+    // score labels on the right, same grid
     [0, 50, 100].forEach((v) => {
-      const lbl = svgEl("text", { x: W - padR + 8, y: yS(v) + 4, class: "chart-tick" });
+      const lbl = svgEl("text", { x: W - padR + 14, y: yS(v) + 4, class: "chart-tick chart-tick-score" });
       lbl.textContent = String(v); svg.append(lbl);
     });
-    const legend = el("div", `${t("chart_legend")}`, "chart-legend");
-    host.append(svg, legend);
+    // score bars behind the line; width scales with the number of hours
+    const bw = Math.max(6, Math.min(26, (plotW / n) * 0.55));
+    hours.forEach((h, i) => {
+      const top = yS(h.score ?? 0);
+      svg.append(svgEl("rect", { x: x(i) - bw / 2, y: top, width: bw, height: padT + plotH - top, class: `chart-bar ${h.verdict}` }));
+    });
+    // temperature line and points; each point has a hover title with the exact values
+    const pts = hours.map((h, i) => (h.temperature_c == null ? null : `${x(i)},${yT(h.temperature_c)}`)).filter(Boolean).join(" ");
+    if (pts) svg.append(svgEl("polyline", { points: pts, class: "chart-line" }));
+    hours.forEach((h, i) => {
+      if (h.temperature_c == null) return;
+      const c = svgEl("circle", { cx: x(i), cy: yT(h.temperature_c), r: narrow ? 3.5 : 4, class: "chart-dot" });
+      const title = svgEl("title");
+      title.textContent = `${localTime(h.observed_at).slice(11)} · ${fmt(h.temperature_c)}°C · ${t("col_score")} ${h.score}`;
+      c.append(title); svg.append(c);
+    });
+    // time labels at evenly spaced hours; the date appears under the first label of each new day
+    const every = Math.max(1, Math.ceil(n / (narrow ? 4 : 7)));
+    let lastDay = null;
+    hours.forEach((h, i) => {
+      if (i % every !== 0 && i !== n - 1) return;
+      const local = localTime(h.observed_at);
+      const day = local.slice(0, 10);
+      const tl = svgEl("text", { x: x(i), y: padT + plotH + 18, "text-anchor": "middle", class: "chart-tick" });
+      tl.textContent = local.slice(11); svg.append(tl);
+      if (day !== lastDay) {
+        const dl = svgEl("text", { x: x(i), y: padT + plotH + 36, "text-anchor": "middle", class: "chart-tick chart-tick-date" });
+        dl.textContent = day.slice(5); svg.append(dl); lastDay = day;
+      }
+    });
+    host.append(svg, legendNode());
   };
 
   const renderHourCards = (hours) => {
@@ -276,6 +311,9 @@
     try {
       const ds = await api("/districts");
       $("air-district").replaceChildren(...ds.map((d) => { const o = el("option", d.name); o.value = d.id; return o; }));
+      const q = readParams();
+      if (q.get("district") && ds.some((d) => String(d.id) === q.get("district"))) $("air-district").value = q.get("district");
+      if (q.get("tab") === "air" && q.get("district")) $("air-form").requestSubmit();
       if (!ds.length) setStatus($("air-status"), t("no_districts"));
     } catch (e) { setStatus($("air-status"), `${t("err_districts")}: ${e.message}`, true); }
   };
@@ -292,9 +330,10 @@
       return tr;
     }));
     $("air-table").hidden = false;
+    renderBars(a.steps, a.threshold);
     const attr = $("air-attr"); attr.replaceChildren();
     const known = (a.data_sources || []).map((n) => state.sourceMap[n] || { name: n, title: n, homepage: "" });
-    attr.append(attributionBlock(known, `${t("threshold_for")} ${a.profile}: ${a.threshold} µg/m³`));
+    attr.append(attributionBlock(known, `${t("threshold_for")} ${a.profile}: ${a.threshold} ${t("unit_pm")}`));
     setStatus($("air-status"), a.as_of ? `${t("last_update")}: ${localTime(a.as_of)} UTC` : "");
   };
 
@@ -305,6 +344,7 @@
     try {
       const a = await api(`/advice/${$("air-district").value}?profile=${$("air-profile").value}&hours=${$("air-hours").value}`);
       renderAir(a);
+      writeParams({ tab: "air", district: $("air-district").value, profile: $("air-profile").value, hours: $("air-hours").value });
     } catch (e) {
       setStatus(status, e.message, true); $("air-verdict").hidden = true; $("air-table").hidden = true; toast(e.message, "error");
       explainCoverage($("air-district").value);
@@ -330,14 +370,34 @@
     try {
       const list = await api("/sources");
       state.sourceMap = Object.fromEntries(list.map((s) => [s.name, s]));
+      const choices = list.filter((s) => s.coverage_radius_km);
+      $("map-param").replaceChildren(...choices.map((s) => { const o = el("option", s.title); o.value = s.name; return o; }));
+      if (choices.some((s) => s.name === "open_meteo_air")) $("map-param").value = "open_meteo_air";
+      drawCoverage();
     } catch (_) { /* attribution falls back to plain names */ }
   };
 
-  // ---- map (Leaflet, OpenStreetMap tiles) ----
-  let mapInstance = null;
+  // ---- map (Leaflet, OpenStreetMap tiles) with a coverage circle for the chosen source ----
+  let mapInstance = null, mapItems = [], mapCircles = [];
   const openOnTab = (tab, id) => {
     document.querySelector(`.tab[data-tab="${tab}"]`).click();
     if (tab === "trails") $("trail-place").value = id; else $("air-district").value = id;
+  };
+  // Draws one circle of the selected source's radius around every marked point.
+  // The radius is an approximation (grid cell or assumed station range), so the note under the select says so.
+  const drawCoverage = () => {
+    if (!mapInstance) return;
+    mapCircles.forEach((c) => c.remove()); mapCircles = [];
+    const info = state.sourceMap[$("map-param").value];
+    const note = $("map-param-note");
+    if (!info || !info.coverage_radius_km) { note.textContent = t("map_no_radius"); return; }
+    note.textContent = `${info.title}: ${t("map_radius")} ${info.coverage_radius_km} ${t("km")}. ${info.coverage_note || ""}`;
+    mapItems.forEach(({ item }) => {
+      mapCircles.push(L.circle([item.lat, item.lon], {
+        radius: info.coverage_radius_km * 1000, color: "#d0021b", weight: 1,
+        fillColor: "#d0021b", fillOpacity: 0.08, interactive: false,
+      }).addTo(mapInstance));
+    });
   };
   const initMap = async () => {
     if (typeof L === "undefined") { setStatus($("air-status"), "map library not loaded (no internet?)", true); return; }
@@ -362,12 +422,15 @@
       btn.addEventListener("click", () => openOnTab(tab, item.id));
       box.append(btn);
       m.bindPopup(box);
+      mapItems.push({ item, kind });
       bounds.push([item.lat, item.lon]);
     };
     places.filter((p) => p.kind === "trail").forEach((p) => addMarker(p, "trail", "trails"));
     districts.forEach((d) => addMarker(d, "district", "air"));
     if (bounds.length > 1) mapInstance.fitBounds(bounds, { padding: [30, 30] });
+    drawCoverage();
   };
+  $("map-param").addEventListener("change", drawCoverage);
   document.querySelector('.tab[data-tab="map"]').addEventListener("click", () => {
     if (!mapInstance) initMap(); else setTimeout(() => mapInstance.invalidateSize(), 50);
   });
@@ -409,11 +472,67 @@
   };
   document.querySelector('.tab[data-tab="model"]').addEventListener("click", loadModel);
 
+  // ---- URL state: the open tab and the chosen district/profile can be bookmarked or shared ----
+  const readParams = () => new URLSearchParams(location.search);
+  const writeParams = (values) => {
+    const p = readParams();
+    Object.entries(values).forEach(([k, v]) => p.set(k, String(v)));
+    history.replaceState(null, "", `?${p.toString()}`);
+  };
+
+  const narrowScreen = () => window.matchMedia("(max-width: 719px)").matches;
+  // ---- air: probability bars per hour, so the next hours can be read at a glance ----
+  const renderBars = (steps, threshold) => {
+    const host = $("air-bars"); host.replaceChildren();
+    if (!steps || !steps.length) { host.hidden = true; return; }
+    host.hidden = false;
+    host.append(el("div", `${t("bars_title")} · ${t("threshold_for")} ${threshold} ${t("unit_pm")}`, "block-title"));
+    const row = el("div", null, "bars-row");
+    steps.forEach((s) => {
+      const p = Math.round(s.p_below_threshold * 100);
+      const col = el("div", null, "bar-col");
+      const track = el("div", null, "bar-track");
+      const fill = el("div", null, `bar-fill-col ${s.p_below_threshold >= 0.5 ? "good" : "poor"}`);
+      fill.style.height = `${Math.max(p, 2)}%`;
+      fill.title = `+${s.hours_ahead} h: ${p}% · PM2.5 ${fmt(s.point)} µg/m³`;
+      track.append(fill);
+      // on phones only every third hour is labelled, so the labels do not collide
+      const label = narrowScreen() && s.hours_ahead % 3 !== 0 ? "" : `+${s.hours_ahead} ${t("hours_short")}`;
+      col.append(el("span", `${p}%`, "bar-val"), track, el("span", label, "bar-hour"));
+      row.append(col);
+    });
+    host.append(row, el("div", t("bars_hint"), "muted chart-legend"));
+  };
+
+  // ---- header: how old the newest data is, and how many sources are healthy ----
+  const loadFreshness = async () => {
+    const chip = $("fresh");
+    try {
+      const rows = await api("/status");
+      const ok = rows.filter((r) => r.state === "ok");
+      const latest = ok.map((r) => r.last_success).filter(Boolean).sort().pop();
+      if (!latest) { chip.textContent = t("fresh_none"); chip.className = "chip warn"; }
+      else {
+        const mins = Math.max(0, Math.round((Date.now() - new Date(latest.slice(0, 23) + "Z").getTime()) / 60000));
+        const age = mins < 60 ? `${mins} ${t("min")}` : `${Math.round(mins / 60)} ${t("hours_short")}`;
+        chip.textContent = `${t("fresh_label")}: ${age} · ${ok.length}/${rows.length} ${t("sources_ok")}`;
+        chip.className = `chip ${mins < 180 ? "ok" : "warn"}`;
+      }
+    } catch (_) { chip.textContent = t("net_error"); chip.className = "chip warn"; }
+    setTimeout(loadFreshness, 60000);
+  };
+
   // ---- init ----
   loadPrefs();
   $("lang").value = state.lang; $("theme").value = state.theme;
   applyTheme(); applyLang();
+  const q0 = readParams();
+  if (q0.get("profile")) $("air-profile").value = q0.get("profile");
+  if (q0.get("hours")) $("air-hours").value = q0.get("hours");
   const w = defaultWindow(); $("trail-start").value = w.start; $("trail-end").value = w.end;
   loadSourceMap().then(() => { if (state.last.air) renderAir(state.last.air); if (state.last.trail) renderTrail(state.last.trail); });
-  loadPlaces(); loadDistricts();
+  loadPlaces().then(() => { if ($("trail-place").options.length) $("trail-form").requestSubmit(); });
+  loadDistricts();
+  loadFreshness();
+  if (q0.get("tab")) document.querySelector(`.tab[data-tab="${q0.get("tab")}"]`)?.click();
 })();

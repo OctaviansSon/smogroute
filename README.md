@@ -160,3 +160,49 @@ provider's documented format, the reconciliation rules, the forecast thresholds 
 - Source priority for PM2.5 per hour: measured stations (OpenAQ), then the CAMS model, then the AQICN city feed.
 - AQICN has no history. Its city-wide fallback is one value per run; history builds only if `ingest_all.py` runs hourly. The city value describes the whole city, so the PM2.5 signal is the same for every district and only the weather differs.
 - Schedule `ingest_all.py` hourly (see the commands in the Quick start section).
+
+## Checks: one command
+
+```bash
+python scripts/run_checks.py              # everything (needs network for the live groups)
+python scripts/run_checks.py --offline    # no network: tests, presets and the monitor only
+python scripts/run_checks.py --only presets monitor
+python scripts/run_checks.py --json > checks.json
+```
+
+Groups: `tests` (pytest), `presets` (coordinates, verification status, sensors listed in the presets file),
+`links` (the source pages cited in the presets and the providers' homepages and terms, reachability only),
+`live` (asks Open-Meteo, MET Norway and Open-Meteo Air Quality for two days at one point),
+`sensors` (OpenAQ sensors, if `OPENAQ_API_KEY` is set), `kazhydromet` (compares values imported by hand from
+Казгидромет with Open-Meteo: mean difference, bias), `monitor` (the same report as `/monitor`).
+
+Exit code 1 means a failure. Warnings are for you to read and do not fail the run.
+
+Kazhydromet is not scraped. The site has no API, and automated collection from it is likely to breach its terms.
+Values are entered by hand (CSV import) and then checked against a free reference.
+
+## Map and trail chart
+
+The map has a parameter selector. Each choice draws a circle around every point with the source's coverage
+radius (half of the model grid cell, or an assumed range for stations and city feeds). The note under the
+selector says which of these it is. The temperature chart has ticks at round values, a grid, date labels under
+the first hour of each day, a legend, and hover values on each point. Phones get a smaller layout.
+
+## Automatic loading (recommended)
+
+`docker compose up -d` starts three services: `db`, `api` and `worker`. The worker loads 7 days of data as soon as
+it starts, then refreshes every hour (the last 2 days, which picks up late values) and logs a monitor summary:
+
+```bash
+docker compose logs -f worker      # live log: each pass, [ok]/[empty]/[fail] lines, monitor summary
+docker compose exec api python scripts/check_data.py   # the same report on demand
+```
+
+Manual runs are still available: `scripts/ingest_all.py --days 7` loads once in the foreground.
+Windows Task Scheduler and cron are no longer needed.
+
+## Sources with keys
+
+Add the keys to `.env` (see `docs/free_sources.md` for where to get them) and rebuild. Yandex and Google are
+used for trail and district weather; Sensor.Community is used for district PM2.5 without a key. Sources without a key
+are skipped with a `[skip]` line, so the project runs with only the free ones.

@@ -13,7 +13,8 @@ router = APIRouter(tags=["sources"])
 def list_sources():
     return [{"name": s.name, "title": s.title, "kind": s.kind, "hourly": s.hourly, "variables": list(s.variables),
              "needs_key": s.needs_key, "configured": is_configured(s),
-             "homepage": s.homepage, "terms_url": s.terms_url} for s in SOURCES.values()]
+             "homepage": s.homepage, "terms_url": s.terms_url,
+             "coverage_radius_km": s.coverage_radius_km, "coverage_note": s.coverage_note} for s in SOURCES.values()]
 
 
 @router.get("/status")

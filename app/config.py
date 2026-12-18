@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     openaq_api_key: str = ""
     aqicn_token: str = ""
     yandex_weather_key: str = ""
+    google_weather_key: str = ""
     # Protects every write endpoint. Set a long random value in production; empty = open (development only).
     admin_token: str = ""
 

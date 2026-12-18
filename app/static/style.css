@@ -111,9 +111,20 @@ td { font-size: 0.9rem; }
 .chart-zero { stroke: var(--line); stroke-dasharray: 4 4; }
 .chart-bar { fill: var(--line); opacity: 0.9; }
 .chart-bar.good { fill: var(--good); } .chart-bar.marginal { fill: var(--marginal); } .chart-bar.poor { fill: var(--poor); }
-.chart-line { fill: none; stroke: var(--ink); stroke-width: 2; }
-.chart-dot { fill: var(--accent); }
-.chart-tick { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.chart-line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.chart-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; }
+.chart-tick { fill: var(--muted); font-size: 13px; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.chart-tick-date { opacity: 0.75; }
+.chart-tick-score { fill: var(--muted); opacity: 0.8; }
+.chart-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chart-zero { stroke: var(--muted); stroke-width: 1.2; }
+.lg { display: inline-flex; align-items: center; margin-right: 18px; }
+.lg::before { content: ""; display: inline-block; margin-right: 6px; }
+.lg-line::before { width: 18px; height: 2px; background: var(--ink); }
+.lg-bar::before { width: 10px; height: 10px; background: var(--good); }
+.map-controls { margin-bottom: 10px; }
+.map-controls label { border-bottom: 0; }
+.map-note { font-size: 0.8rem; margin: 8px 0 12px; }
 .chart-legend { font-size: 0.74rem; color: var(--muted); margin-top: 8px; }
 .hour-cards { display: none; }
 .agreement { background: var(--panel); border: 1px solid var(--line); overflow-x: auto; }
@@ -193,4 +204,61 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   main { padding: 0; max-width: none; }
   .table-wrap, .summary, .chart, .agreement { break-inside: avoid; }
   .badge { border: 1px solid #000; color: #000; background: #fff; }
+}
+
+/* ================= UX pass ================= */
+/* header: freshness chip, compact preference selects that never clip */
+.chip { display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); border-left: 1px solid var(--line); white-space: nowrap; }
+.chip::before { content: ""; width: 8px; height: 8px; background: var(--muted); flex: 0 0 auto; }
+.chip.ok::before { background: var(--good); }
+.chip.warn::before { background: var(--marginal); }
+.prefs select { width: auto; min-width: 0; padding: 0 26px 0 12px; }
+.prefs select:first-of-type { min-width: 64px; }
+
+/* forms: fields may shrink, long text is cut with an ellipsis instead of pushing the layout */
+.controls > label { min-width: 0; }
+.controls select, .controls input { min-width: 0; text-overflow: ellipsis; }
+.controls input[type="datetime-local"] { font-size: 0.9rem; padding-right: 6px; }
+@media (min-width: 720px) {
+  .controls { grid-template-columns: minmax(170px, 1.6fr) minmax(190px, 1.5fr) minmax(190px, 1.5fr) minmax(150px, 1fr) auto; }
+  .controls .primary { min-width: 130px; }
+}
+
+/* air: probability bars per hour */
+.air-bars { background: var(--panel); border: 1px solid var(--line); padding: 16px 18px 14px; margin-top: 16px; }
+.air-bars .block-title { border-bottom: 0; padding-bottom: 0; margin-bottom: 12px; }
+.bars-row { display: flex; align-items: stretch; gap: 6px; border-bottom: 1px solid var(--line); }
+.bar-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bar-track { position: relative; width: 100%; max-width: 44px; height: 150px; background: var(--bg); }
+.bar-fill-col { position: absolute; left: 0; right: 0; bottom: 0; }
+.bar-fill-col.good { background: var(--good); }
+.bar-fill-col.poor { background: var(--poor); opacity: 0.85; }
+.bar-val { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar-hour { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.air-bars .chart-legend { margin-top: 10px; }
+@media (max-width: 719px) { .bar-hour { font-size: 0.62rem; } .bar-track { height: 110px; } }
+
+/* empty and idle states use the same card look everywhere */
+.empty { background: var(--panel); }
+.status:empty { display: none; }
+
+/* focus and hover feel consistent on every control */
+.tab:hover { background: var(--bg); }
+button, select, input { transition: none; }
+
+/* header on phones: the brand and the tabs stay readable */
+@media (max-width: 719px) {
+  .chip { display: none; }
+  .prefs select:first-of-type { min-width: 0; }
+  .tabs { width: 100%; overflow-x: auto; }
+  .tab { flex: 1 0 auto; text-align: center; }
+}
+
+/* phones: profile and hours share one row, so the air form is shorter */
+@media (max-width: 719px) {
+  .controls { grid-template-columns: 1fr 1fr; }
+  .controls > label:first-child { grid-column: 1 / -1; }
+  .controls > label:nth-child(2), .controls > label:nth-child(3) { border-right: 1px solid var(--line); border-bottom: 0; }
+  .controls > .primary { grid-column: 1 / -1; }
+  .controls > label { border-bottom: 1px solid var(--line); }
 }
