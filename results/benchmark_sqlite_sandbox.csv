@@ -1,0 +1,6 @@
+endpoint,p50_ms,p95_ms,mean_ms
+GET /health,1.04,1.27,1.1
+GET /readings?district_id (500),4.83,5.74,6.91
+GET /forecast horizon=6,24.42,69.75,40.64
+GET /advice profile=child,28.44,101.51,48.8
+GET /evaluation horizon=6,23.25,69.45,40.05

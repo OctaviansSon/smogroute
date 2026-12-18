@@ -1,0 +1,203 @@
+{
+  "_note": "Coordinates and elevations below were checked against web sources on the date in 'checked'. Each entry lists its source. 'verified: true' means coordinates came from at least one encyclopedic or cartographic source. Entries with null coordinates are skipped by the loader until filled in. Re-check before the defense. District openaq_sensor_id values were matched to OpenAQ station names found by find_openaq_sensors.py; they are not verified on a map.",
+  "checked": "2026-12-17",
+  "places": [
+    {
+      "name": "Пик Талгар (Talgar peak)",
+      "lat": 43.11778,
+      "lon": 77.34139,
+      "elevation_m": 4979,
+      "kind": "trail",
+      "verified": true,
+      "source": "https://ru.wikipedia.org/wiki/Талгар_(пик)",
+      "note": "Other sources give 4973-5017 m; 4979 m is the most common value."
+    },
+    {
+      "name": "Шымбулак, базовая станция (Shymbulak base)",
+      "lat": 43.12806,
+      "lon": 77.08083,
+      "elevation_m": 2260,
+      "kind": "trail",
+      "verified": true,
+      "source": "https://ru.wikipedia.org/wiki/Чимбулак"
+    },
+    {
+      "name": "Вершина Чимбулачка (Shymbulak summit)",
+      "lat": 43.124041,
+      "lon": 77.115827,
+      "elevation_m": 3540,
+      "kind": "trail",
+      "verified": true,
+      "source": "https://tengrinews.kz/zailiyskiy-alatau-routes/gornolyijnyiy-kompleks-shyimbulak-pereval-talgarskiy-448510/",
+      "note": "Other sources say Talgar pass is 3200 m."
+    },
+    {
+      "name": "Медеу (урочище, Medeu)",
+      "lat": 43.16056,
+      "lon": 77.05472,
+      "elevation_m": 1691,
+      "kind": "trail",
+      "verified": true,
+      "source": "https://ru.wikipedia.org/wiki/Медеу_(урочище)",
+      "note": "Elevation 1691 m is the rink; the gorge spans 1520-1750 m."
+    },
+    {
+      "name": "Большой Алматинский пик (Big Almaty Peak)",
+      "lat": 43.055,
+      "lon": 76.93417,
+      "elevation_m": 3680,
+      "kind": "trail",
+      "verified": true,
+      "source": "https://ru.wikipedia.org/wiki/Большой_Алматинский_пик"
+    },
+    {
+      "name": "Большое Алматинское озеро (Big Almaty Lake)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": 2511,
+      "kind": "trail",
+      "verified": false,
+      "source": "https://ru.wikipedia.org/wiki/Большой_Алматинский_пик",
+      "todo": "elevation confirmed (2511 m), coordinates still needed"
+    },
+    {
+      "name": "Кок-Жайляу (Kok-Zhailau)",
+      "lat": 43.09,
+      "lon": 76.98,
+      "elevation_m": 2500,
+      "kind": "trail",
+      "verified": false,
+      "todo": "not checked yet: coordinates and elevation are from memory"
+    },
+    {
+      "name": "Пила (Pila)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": null,
+      "kind": "trail",
+      "verified": false,
+      "todo": "sources disagree: 3750 m, 3780 m, 3976 m. Coordinates not found."
+    },
+    {
+      "name": "Приборная (Pribornaya)",
+      "lat": 43.10028,
+      "lon": 77.05194,
+      "elevation_m": 3359,
+      "kind": "trail",
+      "verified": false,
+      "source": "https://wildticketasia.com/ru/1794-mount-pribornaya-peak.html",
+      "todo": "one source gives 3359 m, another 3330-3340 m; coordinates from one source only"
+    },
+    {
+      "name": "Треугольник (Treugolnik)",
+      "lat": null,
+      "lon": null,
+      "elevation_m": null,
+      "kind": "trail",
+      "verified": false,
+      "todo": "not found in sources yet"
+    },
+    {
+      "name": "Шаблон: горная тропа 2500 м (generic alpine)",
+      "lat": 43.09,
+      "lon": 76.98,
+      "elevation_m": 2500,
+      "kind": "trail",
+      "verified": true,
+      "generic": true,
+      "note": "Template with the standard lapse rate, not a real place"
+    },
+    {
+      "name": "Шаблон: вершина 3500 м (generic summit)",
+      "lat": 43.09,
+      "lon": 76.98,
+      "elevation_m": 3500,
+      "kind": "trail",
+      "verified": true,
+      "generic": true,
+      "note": "Template for a high ridge, not a real place"
+    }
+  ],
+  "districts": [
+    {
+      "name": "Алмалинский (Almaly)",
+      "lat": 43.2567,
+      "lon": 76.9286,
+      "kind": "district",
+      "verified": false,
+      "todo": "OpenAQ station matched by name and approximate position; check on a map",
+      "openaq_sensor_id": 8967245,
+      "openaq_location": "KBTU (Tole bi area)"
+    },
+    {
+      "name": "Бостандыкский (Bostandyk)",
+      "lat": 43.222,
+      "lon": 76.9512,
+      "kind": "district",
+      "verified": false,
+      "todo": "OpenAQ station matched by name and approximate position; check on a map",
+      "openaq_sensor_id": 8967449,
+      "openaq_location": "Magnum Besagash"
+    },
+    {
+      "name": "Ауэзовский (Auezov)",
+      "lat": 43.2014,
+      "lon": 76.8856,
+      "kind": "district",
+      "verified": false,
+      "todo": "OpenAQ station matched by name and approximate position; check on a map",
+      "openaq_sensor_id": 8967169,
+      "openaq_location": "Atyrau 54"
+    },
+    {
+      "name": "Медеуский (Medeu district)",
+      "lat": 43.2,
+      "lon": 77.05,
+      "kind": "district",
+      "verified": false,
+      "todo": "no OpenAQ station chosen yet: run find_openaq_sensors.py for this district",
+      "openaq_sensor_id": null,
+      "openaq_location": null
+    },
+    {
+      "name": "Алатауский (Alatau district)",
+      "lat": 43.23,
+      "lon": 77.02,
+      "kind": "district",
+      "verified": false,
+      "todo": "no OpenAQ station chosen yet: run find_openaq_sensors.py for this district",
+      "openaq_sensor_id": null,
+      "openaq_location": null
+    },
+    {
+      "name": "Наурызбайский (Nauryzbay)",
+      "lat": 43.22,
+      "lon": 76.82,
+      "kind": "district",
+      "verified": false,
+      "todo": "no OpenAQ station chosen yet: run find_openaq_sensors.py for this district",
+      "openaq_sensor_id": null,
+      "openaq_location": null
+    },
+    {
+      "name": "Турксибский (Turksib)",
+      "lat": 43.33,
+      "lon": 76.95,
+      "kind": "district",
+      "verified": false,
+      "todo": "no OpenAQ station chosen yet: run find_openaq_sensors.py for this district",
+      "openaq_sensor_id": null,
+      "openaq_location": null
+    },
+    {
+      "name": "Жетысуский (Zhetysu)",
+      "lat": 43.28,
+      "lon": 76.92,
+      "kind": "district",
+      "verified": false,
+      "todo": "OpenAQ station matched by name and approximate position; check on a map",
+      "openaq_sensor_id": 8967143,
+      "openaq_location": "Zhetysu 47"
+    }
+  ]
+}

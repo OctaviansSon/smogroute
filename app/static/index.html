@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmogRoute // Ops</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0c'/%3E%3Cpath d='M4 24 L13 11 L18 18 L21 14 L28 24 Z' fill='%23d0021b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25 L12 11 L17 18 L20 14 L29 25 Z" fill="currentColor"/><path d="M8 7 q3 -3 0 -5 M14 6 q3 -3 0 -5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/></svg><span>SmogRoute</span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="trails" role="tab" data-i18n="tab_trails">Тропы</button>
+      <button class="tab" data-tab="air" role="tab" data-i18n="tab_air">Воздух</button>
+      <button class="tab" data-tab="map" role="tab" data-i18n="tab_map">Карта</button>
+      <button class="tab" data-tab="model" role="tab" data-i18n="tab_model">Качество модели</button>
+    </nav>
+    <div class="prefs">
+      <select id="lang" aria-label="Language">
+        <option value="ru">RU</option>
+        <option value="en">EN</option>
+      </select>
+      <select id="theme" aria-label="Theme">
+        <option value="dark" data-i18n="theme_dark">Тёмная</option>
+        <option value="light" data-i18n="theme_light">Светлая</option>
+        <option value="auto" data-i18n="theme_auto">Авто</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <section id="trails" class="panel active">
+      <form id="trail-form" class="controls">
+        <label><span data-i18n="place">Место</span>
+          <select id="trail-place" required></select></label>
+        <label><span data-i18n="start">Начало</span>
+          <input type="datetime-local" id="trail-start" required></label>
+        <label><span data-i18n="end">Конец</span>
+          <input type="datetime-local" id="trail-end" required></label>
+        <label><span data-i18n="reference">Эталон</span>
+          <select id="trail-ref">
+            <option value="consensus" data-i18n="ref_consensus">Консенсус</option>
+            <option value="open_meteo">Open-Meteo</option>
+            <option value="met_no">MET Norway</option>
+            <option value="openweathermap">OpenWeatherMap</option>
+          </select></label>
+        <button type="submit" class="primary" data-i18n="show">Показать</button>
+      </form>
+      <div id="trail-status" class="status" role="status"></div>
+      <div id="trail-summary" class="summary"></div>
+      <div class="block"><h2 class="block-title" data-i18n="chart_title">Температура и балл по часам</h2>
+        <div id="trail-chart" class="chart"></div></div>
+      <div class="block cards-only"><div id="trail-cards" class="hour-cards"></div></div>
+      <div class="block table-block"><h2 class="block-title" data-i18n="table_title">Почасовая таблица</h2>
+      <div class="table-wrap"><table id="trail-table" hidden>
+        <thead><tr>
+          <th data-i18n="col_time">Время (UTC)</th><th>T, °C</th><th data-i18n="col_wind">Ветер, м/с</th>
+          <th class="opt" data-i18n="col_gust">Порывы, м/с</th><th class="opt" data-i18n="col_precip">Осадки, мм</th>
+          <th class="opt" data-i18n="col_prob">Вер. осадков</th><th data-i18n="col_score">Балл</th><th data-i18n="col_verdict">Оценка</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div></div>
+      <div class="block"><h2 class="block-title" data-i18n="agreement">Сверка источников: среднее расхождение с эталоном</h2>
+        <div id="trail-agreement" class="agreement"></div></div>
+      <div id="trail-attr" class="attribution"></div>
+    </section>
+
+    <section id="air" class="panel">
+      <form id="air-form" class="controls">
+        <label><span data-i18n="district">Район</span>
+          <select id="air-district" required></select></label>
+        <label><span data-i18n="profile">Профиль</span>
+          <select id="air-profile">
+            <option value="general" data-i18n="p_general">Общий</option>
+            <option value="child" data-i18n="p_child">Ребёнок</option>
+            <option value="asthma" data-i18n="p_asthma">Астма</option>
+            <option value="runner" data-i18n="p_runner">Бег</option>
+          </select></label>
+        <label><span data-i18n="hours_ahead">Часов вперёд</span>
+          <select id="air-hours"><option>6</option><option selected>12</option><option>24</option></select></label>
+        <button type="submit" class="primary" data-i18n="check">Проверить</button>
+      </form>
+      <div id="air-status" class="status" role="status"></div>
+      <div id="air-coverage" class="muted coverage" aria-live="polite"></div>
+      <div id="air-verdict" class="verdict" hidden></div>
+      <div class="table-wrap"><table id="air-table" hidden>
+        <thead><tr><th data-i18n="col_ahead">Через, ч</th><th data-i18n="col_pm">PM2.5 прогноз, µg/m³</th><th data-i18n="col_p">P(ниже порога)</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div id="air-attr" class="attribution"></div>
+      <p class="disclaimer" data-i18n="disclaimer">Поддержка решений, не медицинская рекомендация. Пороги настраиваемые.</p>
+    </section>
+    <section id="map" class="panel">
+      <div class="map-legend" data-i18n="map_hint">Маркеры: места (тропы) и районы. Клик — открыть на соответствующей вкладке.</div>
+      <div id="map-canvas" class="map-canvas" role="region" aria-label="Map"></div>
+      <div class="attribution map-attr">
+        <span data-i18n="map_tiles">Карта: © OpenStreetMap contributors</span> · <a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a>
+      </div>
+    </section>
+    <section id="model" class="panel">
+      <div class="block"><h2 class="block-title" data-i18n="model_title">Точность модели по районам</h2>
+        <p class="muted" data-i18n="model_lead">Ошибка (MAE, µg/m³) на последних 30% данных. Модель сравнивается с двумя простыми методами: persistence (последнее значение) и climatology (среднее по часу суток). Меньше — лучше.</p>
+        <div id="model-status" class="status" role="status"></div>
+        <div class="table-wrap"><table id="model-table" hidden>
+          <thead><tr><th data-i18n="col_district">Район</th><th data-i18n="col_h">Горизонт, ч</th>
+            <th>Persistence</th><th>Climatology</th><th data-i18n="col_model">Модель</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </section>
+  </main>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/i18n.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

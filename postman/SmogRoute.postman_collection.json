@@ -1,0 +1,749 @@
+{
+  "info": {
+    "name": "SmogRoute API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run folders in order: Health, Districts, Readings, Weather, Forecast. Seed the DB first (see README)."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "district_id",
+      "value": "1"
+    },
+    {
+      "key": "reading_id",
+      "value": ""
+    },
+    {
+      "key": "weather_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Districts",
+      "item": [
+        {
+          "name": "Create district",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/districts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "districts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman district\",\n  \"lat\": 43.25,\n  \"lon\": 76.93\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "const j=pm.response.json(); pm.collectionVariables.set(\"district_id\", j.id); pm.test(\"created\", function(){ pm.response.to.have.status(201); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List districts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/districts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "districts"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get district",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/districts/{{district_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "districts",
+                "{{district_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update district",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/districts/{{district_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "districts",
+                "{{district_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman district\",\n  \"lat\": 43.26,\n  \"lon\": 76.94\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete district",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/districts/{{district_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "districts",
+                "{{district_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Readings",
+      "item": [
+        {
+          "name": "Create reading",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/readings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"district_id\": 1,\n  \"observed_at\": \"2026-03-01T12:00:00Z\",\n  \"pm25\": 42.5,\n  \"source\": \"postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "const j=pm.response.json(); pm.collectionVariables.set(\"reading_id\", j.id); pm.test(\"created\", function(){ pm.response.to.have.status(201); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List readings for district",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/readings?district_id=1&limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings?district_id=1&limit=10"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get reading",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/readings/{{reading_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "{{reading_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update reading",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/readings/{{reading_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "{{reading_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pm25\": 38.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete reading",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/readings/{{reading_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "{{reading_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Weather",
+      "item": [
+        {
+          "name": "Create weather",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/weather",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "weather"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"district_id\": 1,\n  \"observed_at\": \"2026-03-01T13:00:00Z\",\n  \"wind_speed\": 0.9,\n  \"temperature\": -6.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "const j=pm.response.json(); pm.collectionVariables.set(\"weather_id\", j.id); pm.test(\"created\", function(){ pm.response.to.have.status(201); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List weather",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/weather?district_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "weather?district_id=1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get weather",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/weather/{{weather_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "weather",
+                "{{weather_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update weather",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/weather/{{weather_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "weather",
+                "{{weather_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wind_speed\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete weather",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/weather/{{weather_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "weather",
+                "{{weather_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Forecast and advice",
+      "item": [
+        {
+          "name": "Forecast +6h",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forecast/1?horizon=6",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forecast",
+                "1?horizon=6"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });pm.test(\"forecast has 6 steps\", function(){ pm.expect(pm.response.json().forecast.length).to.eql(6); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Advice child",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/advice/1?profile=child&hours=12",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "advice",
+                "1?profile=child&hours=12"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });pm.test(\"verdict present\", function(){ pm.expect([\"go_now\",\"wait\",\"avoid\"]).to.include(pm.response.json().verdict); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Advice runner",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/advice/1?profile=runner&hours=12",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "advice",
+                "1?profile=runner&hours=12"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });pm.test(\"verdict present\", function(){ pm.expect([\"go_now\",\"wait\",\"avoid\"]).to.include(pm.response.json().verdict); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Backtest horizon 6",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/evaluation/1?horizon=6",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "evaluation",
+                "1?horizon=6"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thresholds",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profiles",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profiles"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"status 200/201/204\", function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,204]); });"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
