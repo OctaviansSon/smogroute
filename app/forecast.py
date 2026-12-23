@@ -100,14 +100,9 @@ def prob_below(point: float, sigma: float, threshold: float) -> float:
     return 0.5 * (1 + math.erf((threshold - point) / (sigma * math.sqrt(2))))
 
 
-def advise(series: Series, profile: str, hours: int) -> dict:
+def verdict_from_steps(steps: list, profile: str, hours: int) -> dict:
+    """Turns per-hour chances into the verdict shown to the user. Shared by the classic and the AI forecast."""
     threshold = THRESHOLDS[profile]
-    fit(series, hours)   # the longest horizon needs the most history; fail early with the clearest message
-    steps = []
-    for h in range(1, hours + 1):
-        f = predict_next(series, h)
-        steps.append({"hours_ahead": h, "point": round(f["point"], 2),
-                      "p_below_threshold": round(prob_below(f["point"], f["sigma"], threshold), 3)})
     best = max(steps, key=lambda s: (s["p_below_threshold"], -s["hours_ahead"]))
     if best["p_below_threshold"] < 0.5:
         verdict = "avoid"
@@ -119,6 +114,18 @@ def advise(series: Series, profile: str, hours: int) -> dict:
         verdict = "wait"
         text = f"Best window in {best['hours_ahead']} h for '{profile}' (p = {best['p_below_threshold']:.0%})."
     return {"verdict": verdict, "text": text, "threshold": threshold, "best": best, "steps": steps}
+
+
+def advise(series: Series, profile: str, hours: int) -> dict:
+    """The classic advice: one linear model per horizon. Kept for comparison; the default advice is the AI one."""
+    fit(series, hours)   # the longest horizon needs the most history; fail early with the clearest message
+    threshold = THRESHOLDS[profile]
+    steps = []
+    for h in range(1, hours + 1):
+        f = predict_next(series, h)
+        steps.append({"hours_ahead": h, "point": round(f["point"], 2),
+                      "p_below_threshold": round(prob_below(f["point"], f["sigma"], threshold), 3)})
+    return verdict_from_steps(steps, profile, hours)
 
 
 def evaluate(series: Series, horizon: int, train_fraction: float = 0.7) -> dict:

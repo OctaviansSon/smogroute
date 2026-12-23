@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app import ml
 from app.forecast import THRESHOLDS, advise, evaluate, finite_or_none, predict_next
 from app.models import District, Reading
 from app.series import build_series, coverage
@@ -53,12 +54,17 @@ def advice(
     district_id: int,
     profile: str = Query("general", pattern="^(general|child|asthma|runner)$"),
     hours: int = Query(12, ge=1, le=24),
+    model: str = Query("ai", pattern="^(ai|classic)$"),
     db: Session = Depends(get_db),
 ):
-    """Recommends whether and when to go outside, with the probability that PM2.5 stays under the profile's threshold."""
+    """Recommends whether and when to go outside, with the probability that PM2.5 stays under the profile's threshold.
+
+    model=ai (default): forecasts from a model chosen per horizon by backtest, on history with suspicious hours removed.
+    model=classic: the original linear model, kept for comparison.
+    """
     series, info = _series_or_422(db, district_id)
     try:
-        result = advise(series, profile, hours)
+        result = ml.advise_ai(series, profile, hours) if model == "ai" else advise(series, profile, hours)
     except ValueError as e:
         raise HTTPException(422, str(e))
     return finite_or_none({"district_id": district_id, "as_of": info["end"], "profile": profile,

@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from app import models  # noqa: F401  (register tables)
 from app.database import Base, SessionLocal, engine
-from app.routers import districts, forecast_api, places, readings, sources, weather
+from app.routers import districts, forecast_api, ml, places, readings, sources, weather
 
 
 @asynccontextmanager
@@ -36,6 +36,7 @@ app.include_router(weather.router)
 app.include_router(forecast_api.router)
 app.include_router(places.router)
 app.include_router(sources.router)
+app.include_router(ml.router)
 
 @app.exception_handler(Exception)
 async def unhandled(request: Request, exc: Exception):

@@ -262,3 +262,13 @@ button, select, input { transition: none; }
   .controls > .primary { grid-column: 1 / -1; }
   .controls > label { border-bottom: 1px solid var(--line); }
 }
+
+
+/* ================= AI forecast card ================= */
+.ai-card { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 16px 18px; margin: 16px 0; }
+.ai-card .block-title { border: 0; padding: 0; margin: 0 0 10px; }
+.ai-row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
+.ai-row:first-of-type { border-top: 0; }
+.ai-k { color: var(--muted); }
+.ai-v { font-variant-numeric: tabular-nums; }
+@media (max-width: 719px) { .ai-row { grid-template-columns: 1fr; gap: 2px; } }

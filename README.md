@@ -206,3 +206,35 @@ Windows Task Scheduler and cron are no longer needed.
 Add the keys to `.env` (see `docs/free_sources.md` for where to get them) and rebuild. Yandex and Google are
 used for trail and district weather; Sensor.Community is used for district PM2.5 without a key. Sources without a key
 are skipped with a `[skip]` line, so the project runs with only the free ones.
+
+## AI forecast: the main function
+
+The air-quality advice is produced by an AI pipeline (`app/ml.py`). It is the default for `GET /advice/{district_id}`;
+`model=classic` returns the original linear model for comparison.
+
+For each district and each forecast hour:
+
+1. **Clean the sensor history.** Suspicious hours are removed before anything learns from them: a stuck sensor
+   (the same value for more than six hours), a spike against the surrounding median, and an unusual joint pattern of
+   PM2.5, its change and the wind (Isolation Forest). Short gaps (up to six hours) are interpolated; longer gaps stay missing.
+2. **Select a model by backtest.** The history is split in time: 70% trains, 30% tests. A ridge regression with lagged
+   features and a gradient-boosted model are scored by mean absolute error on the same test hours. Boosting is used only
+   if it beats ridge by at least 5%.
+3. **Refit and forecast.** The chosen model is refitted on all usable cleaned history. The 80% band comes from its errors on
+   the held-out hours.
+4. **Advise.** The verdict (go now, wait, avoid) uses the same rules as before, applied to the AI forecast.
+
+Every advice response carries an `ai` block: the model for each horizon, how many hours were removed, and the error of the
+AI forecast against the classic model on the held-out hours. The page shows these numbers as they are.
+
+**Fallback:** if a horizon cannot be selected (too little clean history, or the latest hour was flagged), that horizon uses
+the classic model on the original series, and the page says so. Nothing is silently substituted.
+
+**Endpoints:** `GET /ml/compare/{district_id}?horizon=6` (the backtest table for one horizon) and
+`GET /ml/anomalies/{district_id}` (the flagged hours and the reason for each).
+
+**Cost:** an AI answer takes about one to three seconds for 6 to 24 hours, depending on the horizon count.
+
+**What to check before trusting it:** the improvement shown on the page is measured on the history you have. Look at it on
+real data for at least a few weeks. On the synthetic data used while developing the project, the ridge model with lags was
+clearly better than the classic model; on real stations the result may differ.

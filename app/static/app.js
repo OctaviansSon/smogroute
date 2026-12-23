@@ -10,6 +10,7 @@
   const applyLang = () => {
     document.documentElement.lang = state.lang;
     document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
     // re-render the last results in the new language
     if (state.last.trail) renderTrail(state.last.trail);
     if (state.last.air) renderAir(state.last.air);
@@ -318,6 +319,27 @@
     } catch (e) { setStatus($("air-status"), `${t("err_districts")}: ${e.message}`, true); }
   };
 
+  // ---- what the AI did for this answer: measured facts only, no generated text ----
+  const renderAiCard = (a) => {
+    const box = $("air-ai");
+    if (!a.ai) { box.hidden = true; return; }
+    box.hidden = false; box.replaceChildren();
+    const models = Object.values(a.ai.model_by_horizon);
+    const count = (name) => models.filter((m) => m === name).length;
+    const rows = [
+      [t("ai_models"), `${t("ai_ridge")}: ${count("linear_ridge")} · ${t("ai_boost")}: ${count("gradient_boosting")} · ${t("ai_fallback")}: ${count("classic_linear")}`],
+      [t("ai_cleaned"), `${a.ai.cleaned_hours} ${t("ai_cleaned_unit")}`],
+    ];
+    if (a.ai.improvement_percent !== null && a.ai.improvement_percent !== undefined) {
+      const p = Math.abs(a.ai.improvement_percent);
+      const phrase = a.ai.improvement_percent >= 0 ? t("ai_better").replace("{p}", p) : t("ai_worse").replace("{p}", p);
+      rows.push([t("ai_vs_classic"), `${phrase} (${fmt(a.ai.mae_ai_chosen, 2)} ${t("ai_vs")} ${fmt(a.ai.mae_classic, 2)} ${t("ai_mae_unit")})`]);
+    }
+    rows.push([t("ai_method"), t("ai_method_text")]);
+    box.append(el("div", t("ai_title"), "block-title"));
+    rows.forEach(([k, v]) => { const row = el("div", null, "ai-row"); row.append(el("span", k, "ai-k"), el("span", v, "ai-v")); box.append(row); });
+  };
+
   const renderAir = (a) => {
     state.last.air = a;
     const v = $("air-verdict");
@@ -331,6 +353,7 @@
     }));
     $("air-table").hidden = false;
     renderBars(a.steps, a.threshold);
+    renderAiCard(a);
     const attr = $("air-attr"); attr.replaceChildren();
     const known = (a.data_sources || []).map((n) => state.sourceMap[n] || { name: n, title: n, homepage: "" });
     attr.append(attributionBlock(known, `${t("threshold_for")} ${a.profile}: ${a.threshold} ${t("unit_pm")}`));
@@ -470,7 +493,7 @@
       modelLoaded = true;
     } catch (e) { setStatus(status, e.message, true); toast(e.message, "error"); }
   };
-  document.querySelector('.tab[data-tab="model"]').addEventListener("click", loadModel);
+  document.querySelector('.tab[data-tab="model"]').addEventListener("click", () => { loadModel(); loadMlPanel(); });
 
   // ---- URL state: the open tab and the chosen district/profile can be bookmarked or shared ----
   const readParams = () => new URLSearchParams(location.search);
@@ -520,6 +543,40 @@
       }
     } catch (_) { chip.textContent = t("net_error"); chip.className = "chip warn"; }
     setTimeout(loadFreshness, 60000);
+  };
+
+  // ---- machine learning panel on the model tab: model comparison and suspicious values per district ----
+  const mlRow = (cells, head = false) => {
+    const tr = document.createElement("tr");
+    cells.forEach((c) => { const td = document.createElement(head ? "th" : "td"); td.textContent = c; tr.append(td); });
+    return tr;
+  };
+  const loadMlPanel = async () => {
+    const cmp = $("ml-compare"), an = $("anomalies");
+    if (!cmp || !an) return;
+    let ds = [];
+    try { ds = await api("/districts"); } catch (_) { return; }
+    const tbl = el("table", null, "data-table");
+    tbl.append(mlRow([t("ml_district"), t("ml_chosen"), "MAE " + t("ml_lin_lags"), "MAE " + t("ml_boost_short"), "MAE " + t("ml_current"),
+      "MAE " + t("persistence_word"), "MAE " + t("climatology_word"), t("ml_note")], true));
+    const anomTbl = el("table", null, "data-table");
+    anomTbl.append(mlRow([t("ml_district"), t("anom_flagged"), t("anom_stuck"), t("anom_spike"), t("anom_isolated")], true));
+    for (const d of ds) {
+      try {
+        const r = await api(`/ml/compare/${d.id}?horizon=6`);
+        const m = r.mae;
+        tbl.append(mlRow([d.name, r.chosen === "gradient_boosting" ? t("ml_boost") : t("ml_linear"),
+          fmt(m.linear_ridge, 2), fmt(m.gradient_boosting, 2), fmt(r.mae_advice_model, 2),
+          fmt(m.persistence, 2), fmt(m.climatology, 2),
+          r.chosen === "gradient_boosting" ? t("ml_note_boost") : t("ml_note_linear")]));
+      } catch (e) { tbl.append(mlRow([d.name, t("ml_too_little"), "", "", "", "", "", ""])); }
+      try {
+        const a = await api(`/ml/anomalies/${d.id}`);
+        anomTbl.append(mlRow([d.name, String(a.flagged), String(a.by_reason.stuck || 0),
+          String(a.by_reason.spike || 0), String(a.by_reason.isolated || 0)]));
+      } catch (e) { anomTbl.append(mlRow([d.name, t("ml_too_little"), "", "", ""])); }
+    }
+    cmp.replaceChildren(tbl); an.replaceChildren(anomTbl);
   };
 
   // ---- init ----

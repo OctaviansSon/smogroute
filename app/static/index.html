@@ -12,8 +12,8 @@
   <header class="top">
     <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25 L12 11 L17 18 L20 14 L29 25 Z" fill="currentColor"/><path d="M8 7 q3 -3 0 -5 M14 6 q3 -3 0 -5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/></svg><span>SmogRoute</span></div>
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="trails" role="tab" data-i18n="tab_trails">Тропы</button>
-      <button class="tab" data-tab="air" role="tab" data-i18n="tab_air">Воздух</button>
+      <button class="tab active" data-tab="air" role="tab" data-i18n="tab_air">ИИ-прогноз</button>
+      <button class="tab" data-tab="trails" role="tab" data-i18n="tab_trails">Тропы</button>
       <button class="tab" data-tab="map" role="tab" data-i18n="tab_map">Карта</button>
       <button class="tab" data-tab="model" role="tab" data-i18n="tab_model">Качество модели</button>
     </nav>
@@ -32,7 +32,7 @@
   </header>
 
   <main>
-    <section id="trails" class="panel active">
+    <section id="trails" class="panel">
       <form id="trail-form" class="controls">
         <label><span data-i18n="place">Место</span>
           <select id="trail-place" required></select></label>
@@ -51,6 +51,7 @@
       </form>
       <div id="trail-status" class="status" role="status"></div>
       <div id="trail-summary" class="summary"></div>
+      <div id="trail-brief" class="brief" hidden></div>
       <div class="block"><h2 class="block-title" data-i18n="chart_title">Температура и балл по часам</h2>
         <div id="trail-chart" class="chart"></div></div>
       <div class="block cards-only"><div id="trail-cards" class="hour-cards"></div></div>
@@ -68,7 +69,7 @@
       <div id="trail-attr" class="attribution"></div>
     </section>
 
-    <section id="air" class="panel">
+    <section id="air" class="panel active">
       <form id="air-form" class="controls">
         <label><span data-i18n="district">Район</span>
           <select id="air-district" required></select></label>
@@ -85,8 +86,10 @@
       </form>
       <div id="air-status" class="status" role="status"></div>
       <div id="air-coverage" class="muted coverage" aria-live="polite"></div>
+      <div id="air-ai" class="ai-card" hidden></div>
       <div id="air-verdict" class="verdict" hidden></div>
       <div id="air-bars" class="block air-bars" hidden></div>
+      <div id="air-brief" class="brief" hidden></div>
       <div class="table-wrap"><table id="air-table" hidden>
         <thead><tr><th data-i18n="col_ahead">Через, ч</th><th data-i18n="col_pm">PM2.5 прогноз, мкг/м³</th><th data-i18n="col_p">P(ниже порога)</th></tr></thead>
         <tbody></tbody>
@@ -107,6 +110,12 @@
       </div>
     </section>
     <section id="model" class="panel">
+      <h2 class="block-title" data-i18n="ml_title">Машинное обучение: какая модель лучше на ваших данных</h2>
+      <p class="muted" data-i18n="ml_lead">Для каждого района обучаем две модели на первых 70% истории и проверяем на последних 30%. Градиентный бустинг берётся, только если он лучше линейной минимум на 5%. Ниже — что выбрано и почему.</p>
+      <div id="ml-compare" class="block table-block"></div>
+      <h2 class="block-title" data-i18n="anom_title">Подозрительные значения датчиков</h2>
+      <p class="muted" data-i18n="anom_lead">Залипшие значения, резкие скачки и редкие сочетания PM2.5, изменения и ветра. Каждая отметка объясняет причину.</p>
+      <div id="anomalies" class="block table-block"></div>
       <div class="block"><h2 class="block-title" data-i18n="model_title">Точность модели по районам</h2>
         <p class="muted" data-i18n="model_lead">Ошибка (MAE, µg/m³) на последних 30% данных. Модель сравнивается с двумя простыми методами: persistence (последнее значение) и climatology (среднее по часу суток). Меньше — лучше.</p>
         <div id="model-status" class="status" role="status"></div>
