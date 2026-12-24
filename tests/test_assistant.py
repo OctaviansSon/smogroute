@@ -44,9 +44,18 @@ def test_ops_text_is_deterministic():
     assert "2 проблем" in bad
 
 
-def test_chat_returns_none_when_ollama_is_down(monkeypatch):
+def test_chat_returns_none_when_provider_is_unreachable(monkeypatch):
     monkeypatch.setattr(ai, "_status_cache", {"at": 0.0, "status": None})
-    monkeypatch.setattr(ai.settings, "ollama_url", "http://127.0.0.1:9")   # nothing listens here
+    monkeypatch.setattr(ai.settings, "llm_api_key", "test-key")
+    monkeypatch.setattr(ai.settings, "llm_base_url", "http://127.0.0.1:9/v1")   # nothing listens here
+    monkeypatch.setattr(ai.settings, "llm_timeout", 2.0)
+    assert ai.chat("sys", "user") is None
+    assert ai.status()["available"] is True
+
+
+def test_chat_is_off_without_key(monkeypatch):
+    monkeypatch.setattr(ai, "_status_cache", {"at": 0.0, "status": None})
+    monkeypatch.setattr(ai.settings, "llm_api_key", "")
     assert ai.chat("sys", "user") is None
     assert ai.status()["available"] is False
 

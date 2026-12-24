@@ -27,7 +27,7 @@ class Question(BaseModel):
 def _envelope(text: str, facts: dict, ai_text: str | None, extra: dict | None = None) -> dict:
     use_ai = assistant.validate(ai_text, facts)
     out = {"text": ai_text if use_ai else text, "ai_used": use_ai, "facts": facts,
-           "disclaimer": assistant.DISCLAIMER, "model": ai.settings.ollama_model}
+           "disclaimer": assistant.DISCLAIMER, "model": ai.model_name()}
     if extra:
         out.update(extra)
     return out
@@ -54,7 +54,7 @@ def brief_district(district_id: int, profile: str = "general", hours: int = 12, 
     except HTTPException as e:
         return {"text": f"Для района «{d.name}» пока мало данных для прогноза. Нужна почасовая история PM2.5 "
                         f"(проверка: /coverage/{district_id}).", "ai_used": False,
-                "facts": {}, "disclaimer": assistant.DISCLAIMER, "model": ai.settings.ollama_model}
+                "facts": {}, "disclaimer": assistant.DISCLAIMER, "model": ai.model_name()}
     facts = assistant.air_facts(advice, d.name)
     return _brief(assistant.SYSTEM_BRIEF, assistant.air_text(facts), facts)
 
@@ -69,7 +69,7 @@ def brief_trail(place_id: int, hours: int = 12, db: Session = Depends(get_db)):
         hiking = places.hiking_endpoint(place_id, start=now, end=now + timedelta(hours=hours), reference="consensus", db=db)
     except HTTPException as e:
         return {"text": f"Данные для «{p.name}» пока не загружены. Запустите загрузку и обновите страницу.", "ai_used": False,
-                "facts": {}, "disclaimer": assistant.DISCLAIMER, "model": ai.settings.ollama_model}
+                "facts": {}, "disclaimer": assistant.DISCLAIMER, "model": ai.model_name()}
     facts = assistant.trail_facts(hiking)
     return _brief(assistant.SYSTEM_BRIEF, assistant.trail_text(facts), facts)
 
@@ -86,7 +86,7 @@ def ask(body: Question, db: Session = Depends(get_db)):
     if intent["kind"] == "unknown" or not intent["target"]:
         return {"text": "Не поняла, о каком месте речь. Назовите район (например, Алмалинский) или тропу "
                         "(например, Пик Талгар), и я посмотрю прогноз.", "ai_used": False, "facts": {},
-                "intent": intent, "disclaimer": assistant.DISCLAIMER, "model": ai.settings.ollama_model}
+                "intent": intent, "disclaimer": assistant.DISCLAIMER, "model": ai.model_name()}
     if intent["kind"] == "air":
         d = db.scalar(select(District).where(District.name == intent["target"]))
         return {**brief_district(d.id, profile=intent["profile"] or "general", hours=12, db=db), "intent": intent}

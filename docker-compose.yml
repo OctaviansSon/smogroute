@@ -1,4 +1,4 @@
-# Two services on a private network. Only the API port is published to the host.
+
 services:
   db:
     image: postgres:16-alpine
@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - pgdata:/var/lib/postgresql/data      # named volume: data survives restarts and rebuilds
+      - pgdata:/var/lib/postgresql/data      
     networks:
       - backend
     healthcheck:
@@ -26,13 +26,12 @@ services:
       - "${API_PORT:-8000}:8000"
     depends_on:
       db:
-        condition: service_healthy            # API starts only when Postgres accepts connections
+        condition: service_healthy            
     networks:
       - backend
     restart: unless-stopped
 
-  # Loads data on start (7 days of history), then refreshes every hour and logs a monitor summary.
-  # No port is published; read its log with: docker compose logs -f worker
+
   worker:
     build: .
     env_file: .env

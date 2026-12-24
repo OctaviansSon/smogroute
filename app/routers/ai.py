@@ -28,8 +28,15 @@ class Question(BaseModel):
 def _envelope(template: str, facts: dict, ai_text: str | None, verdict_key: str | None = None,
               driver: str | None = None, extra: dict | None = None) -> dict:
     accepted = assistant.validate(ai_text, facts, verdict_key)
-    out = {"text": ai_text if accepted else template, "ai_used": accepted, "driver": driver, "facts": facts,
-           "disclaimer": assistant.DISCLAIMER, "model": ai.settings.ollama_model}
+    if accepted:
+        reason = None
+    elif ai_text is None:
+        reason = "no_response"        # provider off, unreachable, timed out or returned an error
+    else:
+        reason = "failed_number_check"  # model answered, but it used numbers not in the facts
+    out = {"text": ai_text if accepted else template, "ai_used": accepted, "ai_reason": reason,
+           "ai_last_error": ai.last_error, "driver": driver, "facts": facts,
+           "disclaimer": assistant.DISCLAIMER, "model": ai.model_name()}
     if extra:
         out.update(extra)
     return out
@@ -37,7 +44,7 @@ def _envelope(template: str, facts: dict, ai_text: str | None, verdict_key: str 
 
 def _unavailable(message: str) -> dict:
     return {"text": message, "ai_used": False, "driver": None, "facts": {}, "disclaimer": assistant.DISCLAIMER,
-            "model": ai.settings.ollama_model}
+            "model": ai.model_name()}
 
 
 def district_context(db: Session, district_id: int) -> dict:

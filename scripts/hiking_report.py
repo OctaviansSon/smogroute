@@ -1,12 +1,8 @@
-"""Prints the hourly hiking table for one trail from the API (run the API first).
 
-Usage: python scripts/hiking_report.py --base http://localhost:8000 --place 1 --start 2026-03-01T06:00 --end 2026-03-01T18:00
-"""
 
 import sys
 from pathlib import Path
 
-# Make the project root importable, so scripts run from any folder (including scripts/).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import argparse
