@@ -8,13 +8,11 @@ from app.models import District, Place, Reading, WeatherObs
 
 FACTS = {"district": "Алмалинский (Almaly)", "pm25_next_hour": 38.8, "best_hour_ahead": 3, "threshold_ug_m3": 15.0}
 
-
 def test_validate_accepts_numbers_from_facts_and_rejects_invented_ones():
     assert assistant.validate("Прогноз 38.8 мкг/м³, лучший час через 3 ч.", FACTS)
-    assert not assistant.validate("Прогноз 45 мкг/м³.", FACTS)            # 45 is not in the facts
+    assert not assistant.validate("Прогноз 45 мкг/м³.", FACTS)
     assert not assistant.validate("", FACTS) and not assistant.validate(None, FACTS)
-    assert not assistant.validate("x" * 800, FACTS)                       # too long
-
+    assert not assistant.validate("x" * 800, FACTS)
 
 def test_keyword_intent_without_any_model():
     air = ["Алмалинский (Almaly)", "Медеуский (Medeu district)"]
@@ -26,7 +24,6 @@ def test_keyword_intent_without_any_model():
     u = assistant.keyword_intent("какая погода в Париже", air, trail)
     assert u["kind"] == "unknown" and u["target"] is None
 
-
 def test_model_intent_only_accepts_known_names():
     air = ["Алмалинский (Almaly)"]
     trail = ["Пик Талгар (Talgar peak)"]
@@ -36,29 +33,25 @@ def test_model_intent_only_accepts_known_names():
     assert assistant.model_intent("not json", air, trail) is None
     assert assistant.model_intent('{"kind":"weather"}', air, trail) is None
 
-
 def test_ops_text_is_deterministic():
     ok = assistant.ops_text({"ok": True, "problems_count": 0, "problems": [], "sources_state": {}})
     assert ok.startswith("Всё в норме")
     bad = assistant.ops_text({"ok": False, "problems_count": 2, "problems": ["a", "b"], "sources_state": {}})
     assert "2 проблем" in bad
 
-
 def test_chat_returns_none_when_provider_is_unreachable(monkeypatch):
     monkeypatch.setattr(ai, "_status_cache", {"at": 0.0, "status": None})
     monkeypatch.setattr(ai.settings, "llm_api_key", "test-key")
-    monkeypatch.setattr(ai.settings, "llm_base_url", "http://127.0.0.1:9/v1")   # nothing listens here
+    monkeypatch.setattr(ai.settings, "llm_base_url", "http://127.0.0.1:9/v1")
     monkeypatch.setattr(ai.settings, "llm_timeout", 2.0)
     assert ai.chat("sys", "user") is None
     assert ai.status()["available"] is True
-
 
 def test_chat_is_off_without_key(monkeypatch):
     monkeypatch.setattr(ai, "_status_cache", {"at": 0.0, "status": None})
     monkeypatch.setattr(ai.settings, "llm_api_key", "")
     assert ai.chat("sys", "user") is None
     assert ai.status()["available"] is False
-
 
 def _seed_district_with_data():
     with SessionLocal() as db:
@@ -73,7 +66,6 @@ def _seed_district_with_data():
         db.commit()
         return d.id
 
-
 def test_brief_falls_back_to_template_when_model_is_absent(client, monkeypatch):
     monkeypatch.setattr(ai, "chat", lambda *a, **k: None)
     did = _seed_district_with_data()
@@ -82,12 +74,11 @@ def test_brief_falls_back_to_template_when_model_is_absent(client, monkeypatch):
     assert "Тест район" in body["text"] and "мкг/м³" in body["text"]
     assert body["disclaimer"] == assistant.DISCLAIMER
 
-
 def test_brief_uses_model_text_only_when_numbers_check_out(client, monkeypatch):
     did = _seed_district_with_data()
     monkeypatch.setattr(ai, "chat", lambda *a, **k: "Тест район: можно выходить, PM2.5 около 999 мкг/м³.")
     bad = client.get(f"/ai/brief/district/{did}", params={"profile": "child", "hours": 12}).json()
-    assert bad["ai_used"] is False                          # 999 is not a number from the facts
+    assert bad["ai_used"] is False
 
     def good(system, user, **k):
         import json, re
@@ -96,7 +87,6 @@ def test_brief_uses_model_text_only_when_numbers_check_out(client, monkeypatch):
     monkeypatch.setattr(ai, "chat", good)
     ok = client.get(f"/ai/brief/district/{did}", params={"profile": "child", "hours": 12}).json()
     assert ok["ai_used"] is True and "Тест район" in ok["text"]
-
 
 def test_ask_routes_a_russian_question_to_the_district(client, monkeypatch):
     monkeypatch.setattr(ai, "chat", lambda *a, **k: None)
@@ -107,12 +97,10 @@ def test_ask_routes_a_russian_question_to_the_district(client, monkeypatch):
     assert body["intent"]["kind"] == "air" and body["intent"]["profile"] == "child"
     assert body["ai_used"] is False and body["text"]
 
-
 def test_ask_admits_when_it_does_not_understand(client, monkeypatch):
     monkeypatch.setattr(ai, "chat", lambda *a, **k: None)
     r = client.post("/ai/ask", json={"question": "расскажи анекдот"})
     assert r.status_code == 200 and "Не поняла" in r.json()["text"]
-
 
 def test_ops_summary_and_status_endpoints_work_without_a_model(client, monkeypatch):
     monkeypatch.setattr(ai, "chat", lambda *a, **k: None)
@@ -121,15 +109,13 @@ def test_ops_summary_and_status_endpoints_work_without_a_model(client, monkeypat
     st = client.get("/ai/status").json()
     assert st["ai_available"] is False and "model" in st
 
-
 def test_validate_rejects_chinese_latin_and_verdict_contradictions():
     facts = {"district": "Алмалинский (Almaly)", "verdict": "лучше не выходить", "pm25_next_hour": 38.8}
-    assert not assistant.validate("Алмалинский (Almaly): 空气质量 хорош. Лучше не выходить.", facts, "avoid")   # CJK
+    assert not assistant.validate("Алмалинский (Almaly): 空气质量 хорош. Лучше не выходить.", facts, "avoid")
     assert not assistant.validate("Алмалинский (Almaly): остаться дома, лучше не выходить.", facts, "go_now")
     assert not assistant.validate("Алмалинский (Almaly): можно выходить сейчас, всё хорошо.", facts, "avoid")
     assert assistant.validate("Алмалинский (Almaly): лучше не выходить, PM2.5 38.8 мкг/м³.", facts, "avoid")
     assert not assistant.validate("Алмалинский (Almaly): лучше не выходить, PM2.5 38.8 mg/m3.", facts, "avoid")
-
 
 def test_driver_note_is_a_measured_rule():
     assert "скапливается" in assistant.driver_note(1.0, 30.0)

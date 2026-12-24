@@ -10,10 +10,8 @@ from app.series import build_series, coverage
 
 router = APIRouter(tags=["forecast"])
 
-
 def _data_sources(db: Session, district_id: int) -> list[str]:
     return sorted(db.scalars(select(Reading.source).where(Reading.district_id == district_id).distinct()).all())
-
 
 def _series_or_422(db: Session, district_id: int):
     if db.get(District, district_id) is None:
@@ -23,14 +21,12 @@ def _series_or_422(db: Session, district_id: int):
     except ValueError as e:
         raise HTTPException(422, str(e))
 
-
 @router.get("/coverage/{district_id}")
 def district_coverage(district_id: int, db: Session = Depends(get_db)):
     """Hours of PM2.5 and weather stored for a district, and whether the forecast has enough history."""
     if db.get(District, district_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "District not found")
     return {"district_id": district_id, **coverage(db, district_id)}
-
 
 @router.get("/forecast/{district_id}")
 def forecast(district_id: int, horizon: int = Query(6, ge=1, le=24), db: Session = Depends(get_db)):
@@ -47,7 +43,6 @@ def forecast(district_id: int, horizon: int = Query(6, ge=1, le=24), db: Session
     return finite_or_none({"district_id": district_id, "as_of": info["end"], "method": "linear model, per horizon",
             "interpolated_hours": info["interpolated_hours"], "data_sources": _data_sources(db, district_id),
             "forecast": steps})
-
 
 @router.get("/advice/{district_id}")
 def advice(
@@ -71,7 +66,6 @@ def advice(
             "data_sources": _data_sources(db, district_id), **result,
             "disclaimer": "Decision support only, not medical advice. Thresholds are configurable."})
 
-
 @router.get("/evaluation/{district_id}")
 def backtest(district_id: int, horizon: int = Query(6, ge=1, le=24), db: Session = Depends(get_db)):
     """Time-ordered backtest of the model against persistence and climatology baselines."""
@@ -80,7 +74,6 @@ def backtest(district_id: int, horizon: int = Query(6, ge=1, le=24), db: Session
         return finite_or_none({"district_id": district_id, "as_of": info["end"], **evaluate(series, horizon)})
     except ValueError as e:
         raise HTTPException(422, str(e))
-
 
 @router.get("/profiles")
 def profiles():

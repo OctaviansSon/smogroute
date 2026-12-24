@@ -31,7 +31,6 @@ SYSTEM_OPS = (
     "и какой первый шаг сделать. 2–3 предложения, без списков. Не придумывай числа и названия, которых нет во входных данных."
 )
 
-
 def numbers_in(text: str) -> set[float]:
     out = set()
     for m in re.finditer(r"-?\d+(?:[.,]\d+)?", text):
@@ -40,7 +39,6 @@ def numbers_in(text: str) -> set[float]:
         except ValueError:
             pass
     return out
-
 
 def _allowed(facts) -> set[float]:
     vals: set[float] = set()
@@ -59,15 +57,13 @@ def _allowed(facts) -> set[float]:
     walk(facts)
     return vals
 
-
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
-# Phrases that contradict a verdict. If the model writes one, its text is rejected.
+
 FORBIDDEN = {
     "go_now": ["не выходить", "остаться дома", "лучше подождать", "не стоит выходить"],
     "wait": ["можно выходить сейчас", "не выходить", "остаться дома", "безопасно выходить"],
     "avoid": ["можно выходить сейчас", "лучше подождать", "безопасно выходить", "выходить можно"],
 }
-
 
 def validate(text: str | None, facts, verdict_key: str | None = None) -> bool:
     """A model text is shown only if all of these hold:
@@ -82,7 +78,7 @@ def validate(text: str | None, facts, verdict_key: str | None = None) -> bool:
     if any(w.lower() not in facts_text for w in re.findall(r"[A-Za-z]{3,}", text)):
         return False
     allowed = _allowed(facts)
-    # "PM2.5" is a name, not a number; strip it before checking the numbers.
+
     if not all(n in allowed for n in numbers_in(re.sub(r"PM2\.5", "", text))):
         return False
     low = text.lower()
@@ -92,9 +88,6 @@ def validate(text: str | None, facts, verdict_key: str | None = None) -> bool:
         if any(f in low for f in FORBIDDEN.get(verdict_key, [])):
             return False
     return True
-
-
-# ---------- facts: the numbers the model may talk about ----------
 
 def air_facts(advice: dict, district: str) -> dict:
     steps = advice["steps"]
@@ -111,7 +104,6 @@ def air_facts(advice: dict, district: str) -> dict:
         "data_sources": advice.get("data_sources", []),
     }
 
-
 def driver_note(wind_ms: float | None, pm25_last: float | None) -> str | None:
     """Why the air is like this, from numbers the code measured. Stated as a rule, never as a guess."""
     if wind_ms is None:
@@ -119,7 +111,6 @@ def driver_note(wind_ms: float | None, pm25_last: float | None) -> str | None:
     if wind_ms < 2.0:
         return f"слабый ветер {round(wind_ms, 1)} м/с: примесь скапливается у земли"
     return f"ветер {round(wind_ms, 1)} м/с помогает рассеивать примесь"
-
 
 def trail_facts(hiking: dict) -> dict:
     hours = hiking["hours"]
@@ -139,14 +130,10 @@ def trail_facts(hiking: dict) -> dict:
         "sources": hiking.get("sources_used", []),
     }
 
-
 def ops_facts(report: dict) -> dict:
     return {"ok": report["ok"], "problems_count": len(report["problems"]),
             "problems": report["problems"][:10],
             "sources_state": {s["source"]: s["state"] for s in report["sources"]}}
-
-
-# ---------- deterministic text (always available) ----------
 
 def air_text(f: dict) -> str:
     return (f"{f['district']}: для профиля «{f['profile']}» вердикт — {f['verdict']}. "
@@ -154,11 +141,9 @@ def air_text(f: dict) -> str:
             f"Лучший шанс уложиться в порог {f['threshold_ug_m3']} мкг/м³ — через {f['best_hour_ahead']} ч "
             f"({f['best_chance_percent']}%).")
 
-
 def trail_text(f: dict) -> str:
     return (f"{f['place']} ({f['elevation_m']} м): хороших часов {f['hours_good']} из {f['hours_total']}. "
             f"Лучшее время — {f['best_hour_utc']} UTC, балл {f['best_score']}.")
-
 
 def ops_text(f: dict) -> str:
     if f["ok"]:
@@ -166,24 +151,18 @@ def ops_text(f: dict) -> str:
     head = f"Требует внимания: {f['problems_count']} проблем. Первые: "
     return head + "; ".join(f["problems"][:3]) + ". Полный отчёт: scripts/check_data.py."
 
-
 def brief_user_message(facts: dict) -> str:
     """Facts are passed as JSON so the model cannot mix up fields; the driver is included only when measured."""
     return "Факты (JSON): " + json.dumps(facts, ensure_ascii=False)
-
-
-# ---------- question routing ----------
 
 def _name_tokens(name: str) -> list[str]:
     """Words of the Russian and English names, long enough to be distinctive (e.g. 'талгар', 'almaly')."""
     parts = re.findall(r"[\w]+", _norm(name).replace("(", " ").replace(")", " "))
     return [p for p in parts if len(p) >= 5]
 
-
 def _norm(text: str) -> str:
     """Lower case and ё→е, so 'ребёнком' and 'ребенком' match the same stem."""
     return text.lower().replace("ё", "е")
-
 
 def match_target(question: str, names: list[str]) -> str | None:
     q = _norm(question)
@@ -193,7 +172,6 @@ def match_target(question: str, names: list[str]) -> str | None:
         if score > best_score:
             best, best_score = name, score
     return best
-
 
 def keyword_intent(question: str, air_names: list[str], trail_names: list[str]) -> dict:
     q = _norm(question)
@@ -211,7 +189,6 @@ def keyword_intent(question: str, air_names: list[str], trail_names: list[str]) 
     else:
         kind, target = "unknown", None
     return {"kind": kind, "target": target, "profile": profile, "source": "keywords"}
-
 
 def model_intent(raw: str | None, air_names: list[str], trail_names: list[str]) -> dict | None:
     """Accepts the model's JSON only if its target is one of the known names; otherwise None."""

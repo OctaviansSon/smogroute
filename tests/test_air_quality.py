@@ -7,7 +7,6 @@ from app.database import SessionLocal
 from app.forecast import MIN_HISTORY, Series, aligned_hours, advise
 from app.models import District, Reading, WeatherObs
 
-
 def _district_with_hours(hours: int, name: str = "Test district") -> int:
     with SessionLocal() as db:
         d = District(name=name, lat=43.2, lon=76.9)
@@ -21,13 +20,11 @@ def _district_with_hours(hours: int, name: str = "Test district") -> int:
         db.commit()
         return d.id
 
-
 def test_two_days_of_history_is_not_enough_for_twelve_hours(client):
     did = _district_with_hours(48)
     r = client.get(f"/advice/{did}", params={"profile": "child", "hours": 12})
     assert r.status_code == 422
     assert "need 60 aligned hours for +12 h" in r.json()["detail"]
-
 
 def test_three_days_of_history_gives_advice(client):
     did = _district_with_hours(80)
@@ -35,7 +32,6 @@ def test_three_days_of_history_gives_advice(client):
     assert r.status_code == 200
     assert r.json()["verdict"] in {"go_now", "wait", "avoid"}
     assert len(r.json()["steps"]) == 12
-
 
 def test_coverage_reports_what_is_missing(client):
     did = _district_with_hours(50)
@@ -45,17 +41,14 @@ def test_coverage_reports_what_is_missing(client):
     assert c["ready_for_horizon"]["24"] is False
     assert c["needed_hours_for_horizon"]["24"] == MIN_HISTORY + 24
 
-
 def test_coverage_for_district_without_readings(client):
     did = _district_with_hours(0)
     c = client.get(f"/coverage/{did}").json()
     assert c["pm25_hours"] == 0 and c["ready_for_horizon"] == {}
     assert "need at least two readings" in c["problem"]
 
-
 def test_coverage_unknown_district_is_404(client):
     assert client.get("/coverage/999").status_code == 404
-
 
 def test_aligned_hours_drops_hours_without_weather():
     n = 70
@@ -64,7 +57,6 @@ def test_aligned_hours_drops_hours_without_weather():
     s = Series(hours=np.arange(n) % 24, pm25=np.full(n, 20.0), wind=wind)
     assert aligned_hours(s, 1) == n - 1 - 1
     assert aligned_hours(s, 6) == n - 6 - 1
-
 
 def test_advise_fails_early_with_the_longest_horizon_in_the_message():
     n = 50

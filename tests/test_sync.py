@@ -4,7 +4,6 @@ from app.database import SessionLocal
 from app.models import District, Observation, Place, Reading, WeatherObs
 from app.sync import sync_districts
 
-
 def test_district_observations_reach_forecast_tables(client):
     t0 = datetime(2026, 12, 18, 0)
     with SessionLocal() as db:
@@ -22,5 +21,5 @@ def test_district_observations_reach_forecast_tables(client):
         assert r["readings"] == 3 and r["weather"] == 3
         assert db.query(Reading).count() == 3
         w = db.query(WeatherObs).order_by(WeatherObs.observed_at).first()
-        assert w.wind_speed == 3.0            # open_meteo has priority over met_no
-        assert sync_districts(db)["readings"] == 0   # idempotent
+        assert w.wind_speed == 3.0
+        assert sync_districts(db)["readings"] == 0

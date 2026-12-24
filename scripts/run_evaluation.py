@@ -3,7 +3,6 @@
 import sys
 from pathlib import Path
 
-# Make the project root importable, so scripts run from any folder (including scripts/).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import csv
@@ -15,7 +14,6 @@ from app.models import District
 from app.series import build_series
 
 HORIZONS = [1, 6, 12, 24]
-
 
 def main():
     os.makedirs("results", exist_ok=True)
@@ -34,7 +32,6 @@ def main():
     for r in rows:
         print(f"{r['district']:28s} {r['horizon_h']:3d} {r['mae_persistence']:9.2f} {r['mae_climatology']:9.2f} {r['mae_model']:9.2f}")
     print("written to results/evaluation.csv")
-
 
 if __name__ == "__main__":
     main()

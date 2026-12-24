@@ -12,12 +12,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import httpx  # noqa: E402
+import httpx
 
-from app.config import settings  # noqa: E402
+from app.config import settings
 
 PM25_PARAMETER_ID = 2
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -43,7 +42,6 @@ def main():
         sensors = [s for s in loc.get("sensors", []) if (s.get("parameter") or {}).get("id") == PM25_PARAMETER_ID]
         for s in sensors:
             print(f"sensor_id={s.get('id')}  location={loc.get('name')}  id={loc.get('id')}")
-
 
 if __name__ == "__main__":
     main()

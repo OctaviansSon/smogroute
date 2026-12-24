@@ -1,7 +1,6 @@
-// Translations. Keys are used by data-i18n attributes and by app.js. Backend values (reasons, verdicts) are mapped here.
 const I18N = {
   ru: {
-    ai_title: "ИИ-прогноз: что сделано для этого ответа", ai_models: "Модели по горизонтам", ai_ridge: "линейная с лагами", ai_boost: "градиентный бустинг", ai_fallback: "прежняя (откат)", ai_better: "ошибка на {p}% ниже", ai_worse: "ошибка на {p}% выше",
+    ai_title: "ИИ-прогноз: что сделано для этого ответа", ai_models: "Модели по горизонтам", ai_ridge: "нейросеть (numpy)", ai_boost: "градиентный бустинг", ai_fallback: "прежняя (откат)", ai_better: "ошибка на {p}% ниже", ai_worse: "ошибка на {p}% выше",
     ai_cleaned: "Очищено подозрительных часов", ai_cleaned_unit: "из истории датчика перед обучением", ai_vs_classic: "Точность против прежней модели",
     ai_error_word: "меньше ошибка", ai_vs: "против", ai_mae_unit: "мкг/м³, MAE", ai_method: "Как проверено", ai_method_text: "бэктест на последних 30% часов. ИИ оценивается на очищенной истории, прежняя модель на исходной: цели различаются там, где часы удалены",
     ml_title: "Машинное обучение: какая модель лучше на ваших данных", ml_lead: "Для каждого района обучаем две модели на первых 70% истории и проверяем на последних 30%. Градиентный бустинг берётся, только если он лучше линейной минимум на 5%. Ниже — что выбрано и почему.",
@@ -38,7 +37,7 @@ const I18N = {
     footer_note: "Данные не хранятся в браузере. Всё считается на сервере.",
   },
   en: {
-    ai_title: "AI forecast: what was done for this answer", ai_models: "Models by horizon", ai_ridge: "linear with lags", ai_boost: "gradient boosting", ai_fallback: "previous (fallback)", ai_better: "error {p}% lower", ai_worse: "error {p}% higher",
+    ai_title: "AI forecast: what was done for this answer", ai_models: "Models by horizon", ai_ridge: "neural net (numpy)", ai_boost: "gradient boosting", ai_fallback: "previous (fallback)", ai_better: "error {p}% lower", ai_worse: "error {p}% higher",
     ai_cleaned: "Suspicious hours removed", ai_cleaned_unit: "from the sensor history before training", ai_vs_classic: "Accuracy against the previous model",
     ai_error_word: "lower error", ai_vs: "against", ai_mae_unit: "µg/m³, MAE", ai_method: "How it was checked", ai_method_text: "backtest on the last 30% of hours. AI is scored on the cleaned history, the previous model on the raw one: targets differ where hours were removed",
     ml_title: "Machine learning: which model wins on your data", ml_lead: "For each district we fit two models on the first 70% of the history and test on the last 30%. Gradient boosting is used only if it beats the linear model by at least 5%. Below: what was chosen and why.",

@@ -14,7 +14,6 @@ from app.sources.base import ALL_VARS, Obs, ParseResult
 NAME = "kazhydromet"
 COLUMNS = ["temperature_c", "wind_ms", "gust_ms", "precip_mm"]
 
-
 def parse_csv(text: str) -> ParseResult:
     out = ParseResult()
     reader = csv.DictReader(io.StringIO(text))

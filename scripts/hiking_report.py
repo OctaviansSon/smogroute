@@ -1,4 +1,7 @@
+"""Prints the hourly hiking table for one trail from the API (run the API first).
 
+Usage: python scripts/hiking_report.py --base http://localhost:8000 --place 1 --start 2026-03-01T06:00 --end 2026-03-01T18:00
+"""
 
 import sys
 from pathlib import Path
@@ -9,7 +12,6 @@ import argparse
 
 import httpx
 
-
 def format_table(hours: list[dict]) -> str:
     head = f"{'time (UTC)':17s} {'T trail':>8s} {'wind':>6s} {'gust':>6s} {'rain':>6s} {'prob%':>6s} {'score':>6s}  verdict  reasons"
     lines = [head, "-" * len(head)]
@@ -19,7 +21,6 @@ def format_table(hours: list[dict]) -> str:
             f"{str(h.get('gust_ms', '-')):>6s} {str(h.get('precip_mm', '-')):>6s} {str(h.get('precip_prob_pct', '-')):>6s} "
             f"{h['score']:>6d}  {h['verdict']:7s}  {', '.join(h['reasons']) or '-'}")
     return "\n".join(lines)
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -39,7 +40,6 @@ def main():
     for var, info in data["sources_checked"].items():
         diffs = {s: v["mean_abs_diff_vs_reference"] for s, v in info["per_source"].items()}
         print(f"  {var:16s} {diffs}")
-
 
 if __name__ == "__main__":
     main()

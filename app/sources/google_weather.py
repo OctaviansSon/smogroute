@@ -14,8 +14,7 @@ from app.sources.base import WEATHER_VARS, Obs, ParseResult
 
 NAME = "google_weather"
 URL = "https://weather.googleapis.com/v1/forecast/hours:lookup"
-MAX_HOURS = 48          # enough for a two-day window; the API allows up to 240
-
+MAX_HOURS = 48
 
 def _speed_ms(block: dict | None) -> float | None:
     """Google reports speed with a unit; convert to m/s so every source is comparable."""
@@ -28,7 +27,6 @@ def _speed_ms(block: dict | None) -> float | None:
     if unit == "MILES_PER_HOUR":
         return v * 0.44704
     return v
-
 
 def parse(payload: dict) -> ParseResult:
     out = ParseResult()
@@ -52,7 +50,6 @@ def parse(payload: dict) -> ParseResult:
         if (pr.get("qpf") or {}).get("quantity") is not None:
             out.obs.append(Obs("precip_mm", t, float(pr["qpf"]["quantity"]), WEATHER_VARS["precip_mm"]))
     return out
-
 
 def fetch(lat: float, lon: float, api_key: str, timeout: float = 20) -> ParseResult:
     merged = ParseResult()

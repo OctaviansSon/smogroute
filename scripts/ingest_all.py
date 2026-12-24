@@ -12,13 +12,11 @@ import argparse
 
 from app.loader import run_ingest
 
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=7, help="how far back to fetch (the API allows at most 7)")
     args = ap.parse_args()
     run_ingest(days=args.days, log=print)
-
 
 if __name__ == "__main__":
     main()

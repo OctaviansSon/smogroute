@@ -14,7 +14,6 @@ from app.models import Reading, WeatherObs
 
 COVERAGE_HORIZONS = (1, 6, 12, 24)
 
-
 def build_series(db: Session, district_id: int) -> tuple[Series, dict]:
     readings = db.scalars(select(Reading).where(Reading.district_id == district_id).order_by(Reading.observed_at)).all()
     if len(readings) < 2:
@@ -36,7 +35,6 @@ def build_series(db: Session, district_id: int) -> tuple[Series, dict]:
             "interpolated_hours": int(sum(t not in observed for t in grid)),
             "weather_hours": int(np.sum(~np.isnan(wind)))}
     return Series(hours=hours, pm25=pm25, wind=wind), info
-
 
 def coverage(db: Session, district_id: int) -> dict:
     """How much history a district has, and for which forecast horizons the model has enough of it."""

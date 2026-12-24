@@ -8,7 +8,6 @@ from app.sources.registry import SOURCES, is_configured
 
 router = APIRouter(tags=["sources"])
 
-
 @router.get("/sources")
 def list_sources():
     return [{"name": s.name, "title": s.title, "kind": s.kind, "hourly": s.hourly, "variables": list(s.variables),
@@ -16,12 +15,10 @@ def list_sources():
              "homepage": s.homepage, "terms_url": s.terms_url,
              "coverage_radius_km": s.coverage_radius_km, "coverage_note": s.coverage_note} for s in SOURCES.values()]
 
-
 @router.get("/status")
 def status_page(db: Session = Depends(get_db)):
     """Health of every source: last successful fetch, last error, values stored in the last 24 hours."""
     return source_states(db)
-
 
 @router.get("/monitor")
 def monitor(db: Session = Depends(get_db)):

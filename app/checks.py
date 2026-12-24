@@ -16,14 +16,12 @@ from app.sources import met_no, open_meteo, open_meteo_air
 
 OK, WARN, FAIL, SKIP = "ok", "warn", "fail", "skip"
 
-
 @dataclass
 class Result:
     group: str
     name: str
     status: str
     detail: str = ""
-
 
 def check_presets(data: dict) -> list[Result]:
     """Coordinates, elevations and verification status in the presets file. Nothing is fetched."""
@@ -47,7 +45,6 @@ def check_presets(data: dict) -> list[Result]:
             out.append(Result("presets", d["name"], OK, f"sensor id {d['openaq_sensor_id']} set; liveness is checked in the sensors group"))
     return out
 
-
 def check_links(links: dict[str, str], timeout: float = 15) -> list[Result]:
     """Are the cited pages and provider homepages still reachable? Only a GET of the page; no data is downloaded."""
     out = []
@@ -66,7 +63,6 @@ def check_links(links: dict[str, str], timeout: float = 15) -> list[Result]:
             out.append(Result("links", label, WARN, f"HTTP {r.status_code}: {url}"))
     return out
 
-
 def check_live_sources(lat: float, lon: float, days: int = 2) -> list[Result]:
     """Ask each free source for the last few days at one point. Needs network; reports skip without it."""
     end = date.today()
@@ -83,7 +79,7 @@ def check_live_sources(lat: float, lon: float, days: int = 2) -> list[Result]:
         except httpx.ConnectError:
             out.append(Result("live", name, SKIP, "no network here"))
             continue
-        except Exception as e:  # provider error or format change: this is what the check is for
+        except Exception as e:
             out.append(Result("live", name, FAIL, f"{type(e).__name__}: {e}"))
             continue
         if res.obs:
@@ -91,7 +87,6 @@ def check_live_sources(lat: float, lon: float, days: int = 2) -> list[Result]:
         else:
             out.append(Result("live", name, WARN, "answered, but no values for this window"))
     return out
-
 
 def compare_series(a: dict, b: dict) -> dict:
     """Hour-by-hour comparison of two sources for one variable: how many hours overlap, mean absolute and mean signed difference."""
@@ -101,16 +96,12 @@ def compare_series(a: dict, b: dict) -> dict:
     diffs = [a[t] - b[t] for t in common]
     return {"hours": len(common), "mae": round(mean(abs(d) for d in diffs), 2), "bias": round(mean(diffs), 2)}
 
-
 def _series(db: Session, place_id: int, source: str, variable: str) -> dict:
     rows = db.scalars(select(Observation).where(Observation.place_id == place_id, Observation.source == source,
                                                 Observation.variable == variable)).all()
     return {r.observed_at: r.value for r in rows}
 
-
-# Acceptable disagreement with a reference, per variable. These are project judgements, not standards.
 TOLERANCE = {"temperature_c": 2.0, "wind_ms": 1.5}
-
 
 def check_manual_import(db: Session, place_id: int, reference: str = "open_meteo") -> list[Result]:
     """Compares values typed or copied by hand from Казгидромет (CSV import) with a free reference source."""
@@ -135,7 +126,6 @@ def check_manual_import(db: Session, place_id: int, reference: str = "open_meteo
             out.append(Result("kazhydromet", f"{place.name} {var}", WARN,
                               f"MAE {cmp['mae']} > {tol} vs {reference}, bias {cmp['bias']:+}: check units and time zone"))
     return out
-
 
 def check_monitor(db: Session) -> list[Result]:
     report = build_report(db)

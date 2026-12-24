@@ -12,11 +12,9 @@ from app.sources.base import AIR_VARS, Obs, ParseResult
 NAME = "open_meteo_air"
 URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 
-
 def request_params(lat: float, lon: float, start: date, end: date) -> dict:
     return {"latitude": lat, "longitude": lon, "hourly": "pm2_5", "timezone": "UTC",
             "start_date": start.isoformat(), "end_date": end.isoformat()}
-
 
 def parse(payload: dict) -> ParseResult:
     hourly = payload.get("hourly") or {}
@@ -27,7 +25,6 @@ def parse(payload: dict) -> ParseResult:
         if v is not None:
             out.obs.append(Obs("pm25", datetime.fromisoformat(t), float(v), AIR_VARS["pm25"]))
     return out
-
 
 def fetch(lat: float, lon: float, start: date, end: date, timeout: float = 20) -> ParseResult:
     r = httpx.get(URL, params=request_params(lat, lon, start, end), timeout=timeout)

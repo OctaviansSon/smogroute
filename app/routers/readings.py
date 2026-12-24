@@ -11,13 +11,11 @@ from app.schemas import ReadingIn, ReadingOut, ReadingUpdate, to_naive_utc
 
 router = APIRouter(prefix="/readings", tags=["readings"])
 
-
 def _get(db: Session, reading_id: int) -> Reading:
     r = db.get(Reading, reading_id)
     if r is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Reading not found")
     return r
-
 
 @router.post("", response_model=ReadingOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_reading(body: ReadingIn, db: Session = Depends(get_db)):
@@ -30,7 +28,6 @@ def create_reading(body: ReadingIn, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(r)
     return r
-
 
 @router.get("", response_model=list[ReadingOut])
 def list_readings(
@@ -49,22 +46,19 @@ def list_readings(
         stmt = stmt.where(Reading.observed_at <= to_naive_utc(end))
     return db.scalars(stmt).all()
 
-
 @router.get("/{reading_id}", response_model=ReadingOut)
 def get_reading(reading_id: int, db: Session = Depends(get_db)):
     return _get(db, reading_id)
-
 
 @router.put("/{reading_id}", response_model=ReadingOut, dependencies=[Depends(require_admin)])
 def update_reading(reading_id: int, body: ReadingUpdate, db: Session = Depends(get_db)):
     r = _get(db, reading_id)
     for field, value in body.model_dump(exclude_unset=True).items():
-        if value is not None:  # pm25 and source are NOT NULL
+        if value is not None:
             setattr(r, field, value)
     db.commit()
     db.refresh(r)
     return r
-
 
 @router.delete("/{reading_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])
 def delete_reading(reading_id: int, db: Session = Depends(get_db)):

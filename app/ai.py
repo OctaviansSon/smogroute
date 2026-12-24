@@ -14,17 +14,14 @@ from app.config import settings
 
 log = logging.getLogger("smogroute.ai")
 _status_cache: dict = {"at": 0.0, "status": None}
-last_error: str | None = None   # last provider error, shown in /ai/status for diagnosis
+last_error: str | None = None
 STATUS_TTL = 30.0
-
 
 def enabled() -> bool:
     return settings.llm_provider != "none" and bool(settings.llm_api_key)
 
-
 def model_name() -> str:
     return settings.llm_model
-
 
 def status() -> dict:
     """Is the language model configured? Cheap (no network call), cached for 30 seconds."""
@@ -42,7 +39,6 @@ def status() -> dict:
     _status_cache.update(at=now, status=st)
     return st
 
-
 def chat(system: str, user: str, *, json_mode: bool = False, max_tokens: int = 220,
          timeout: float | None = None) -> str | None:
     """One non-streaming chat turn. Returns the model's text, or None on any problem."""
@@ -58,7 +54,7 @@ def chat(system: str, user: str, *, json_mode: bool = False, max_tokens: int = 2
     if json_mode:
         body["response_format"] = {"type": "json_object"}
     if "gpt-oss" in settings.llm_model:
-        # Reasoning model: keep its thinking short, or the whole token budget goes to reasoning and the text is empty.
+
         body["reasoning_effort"] = "low"
         body["max_tokens"] = max(max_tokens, 600)
     try:
@@ -72,7 +68,7 @@ def chat(system: str, user: str, *, json_mode: bool = False, max_tokens: int = 2
         text = ((r.json()["choices"][0]["message"].get("content")) or "").strip()
         last_error = None
         return text or None
-    except Exception as e:  # a slow or failing provider must never break a page
+    except Exception as e:
         last_error = f"{type(e).__name__}: {str(e)[:200]}"
         log.warning("llm chat failed: %s", e)
         return None

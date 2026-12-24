@@ -15,11 +15,9 @@ NAME = "yandex_weather"
 URL = "https://api.weather.yandex.ru/graphql/query"
 DAYS = 2
 
-
 def build_query(lat: float, lon: float, days: int = DAYS) -> str:
     return ("{ weatherByPoint(request: {lat: %s, lon: %s}) { forecast { days(limit: %d) { "
             "hours { time temperature windSpeed } } } } }") % (lat, lon, days)
-
 
 def parse(payload: dict) -> ParseResult:
     out = ParseResult()
@@ -32,7 +30,6 @@ def parse(payload: dict) -> ParseResult:
             if h.get("windSpeed") is not None:
                 out.obs.append(Obs("wind_ms", t, float(h["windSpeed"]), WEATHER_VARS["wind_ms"]))
     return out
-
 
 def fetch(lat: float, lon: float, api_key: str, timeout: float = 20) -> ParseResult:
     r = httpx.post(URL, json={"query": build_query(lat, lon)},

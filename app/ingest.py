@@ -12,11 +12,8 @@ from app.sources import aqicn, google_weather, met_no, open_meteo, open_meteo_ai
 from app.sources.base import ParseResult
 from app.sources.registry import SOURCES, key_for
 
-# Default window when a caller gives none. The forecast needs about 60 to 80 aligned hours (48 of history
-# plus the horizon), so two days is too short; seven days is the largest window the API accepts.
 DEFAULT_WINDOW = timedelta(days=7)
 MAX_WINDOW = timedelta(days=7)
-
 
 def fetch_source(name: str, place: Place, start: datetime, end: datetime, sensor_id: int | None = None) -> ParseResult:
     """Call one provider adapter. Raises ValueError for an unknown source or a missing sensor id."""
@@ -39,11 +36,9 @@ def fetch_source(name: str, place: Place, start: datetime, end: datetime, sensor
     if name == "open_meteo_air":
         return open_meteo_air.fetch(place.lat, place.lon, start.date(), end.date())
     if name == "aqicn":
-        # Nearest station first; if it does not measure PM2.5, the city-wide feed is used. That value describes
-        # the whole city, not the district, so the forecast for every district shares the same PM2.5 signal.
+
         return aqicn.fetch(place.lat, place.lon, key_for(SOURCES[name]))
     raise ValueError(f"unknown source {name}")
-
 
 def store_observations(db: Session, place: Place, source: str, result: ParseResult,
                        start: datetime | None = None, end: datetime | None = None) -> tuple[int, int, int]:
@@ -68,13 +63,11 @@ def store_observations(db: Session, place: Place, source: str, result: ParseResu
     db.commit()
     return added, already, outside
 
-
 def record_run(db: Session, source: str, place_name: str, ok: bool, stored: int = 0, error: str | None = None) -> None:
     """One line per fetch attempt, shown on /status."""
     db.add(IngestRun(source=source, place_name=place_name, ok=ok, stored=stored,
                      error=error[:400] if error else None))
     db.commit()
-
 
 def attribution(names) -> list[dict]:
     """Credits for the sources that contributed to a response, with links to their terms."""

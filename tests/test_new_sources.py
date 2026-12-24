@@ -5,23 +5,20 @@ from app.sources import yandex_weather
 from app.sources.kazhydromet import parse_csv
 from app.sources.registry import SOURCES
 
-
 def test_kazhydromet_csv_import_and_validation():
     r = parse_csv("observed_at,temperature_c,wind_ms\n2026-12-18T06:00:00,-12.5,3.0\n2026-12-18T07:00:00,,4.0\n")
     values = [(o.variable, o.value) for o in r.obs]
     assert ("temperature_c", -12.5) in values and ("wind_ms", 4.0) in values
-    assert len(r.obs) == 3                      # empty cell skipped
+    assert len(r.obs) == 3
     with pytest.raises(ValueError):
         parse_csv("time,temperature_c\n2026-12-18T06:00:00,1\n")
     with pytest.raises(ValueError):
         parse_csv("observed_at,humidity\n2026-12-18T06:00:00,80\n")
 
-
 def test_registry_lists_new_sources_with_links():
     assert SOURCES["yandex_weather"].needs_key == "YANDEX_WEATHER_KEY"
     assert SOURCES["kazhydromet"].needs_key is None
     assert all(SOURCES[n].homepage.startswith("https://") for n in ("yandex_weather", "kazhydromet"))
-
 
 def test_kazhydromet_endpoint_stores_values(client):
     pid = client.post("/places", json={"name": "Kazh test", "lat": 43.2, "lon": 76.9, "elevation_m": 1000}).json()["id"]

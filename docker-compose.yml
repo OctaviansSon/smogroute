@@ -1,4 +1,3 @@
-
 services:
   db:
     image: postgres:16-alpine
@@ -7,7 +6,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - pgdata:/var/lib/postgresql/data      
+      - pgdata:/var/lib/postgresql/data      # named volume: data survives restarts and rebuilds
     networks:
       - backend
     healthcheck:
@@ -26,11 +25,10 @@ services:
       - "${API_PORT:-8000}:8000"
     depends_on:
       db:
-        condition: service_healthy            
+        condition: service_healthy            # API starts only when Postgres accepts connections
     networks:
       - backend
     restart: unless-stopped
-
 
   worker:
     build: .

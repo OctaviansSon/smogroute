@@ -16,21 +16,18 @@ from dataclasses import dataclass
 
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor, IsolationForest
-from sklearn.linear_model import Ridge
+from app.nn import NumpyEnsemble
 
 from app import forecast
 from app.forecast import MIN_HISTORY, Series, climatology, fit
 
-MARGIN = 0.05              # boosting must beat ridge by at least 5% on the held-out hours
+MARGIN = 0.05
 MIN_TEST_POINTS = 30
 LAGS = (1, 2, 3, 6, 12, 24)
-STUCK_RUN = 6              # identical PM2.5 in a row for longer than this looks like a stuck sensor
-SPIKE_MAD = 8.0            # robust z-score against the local median that counts as a spike
-MAX_GAP_TO_FILL = 6        # hours of missing PM2.5 that cleaning may interpolate; longer gaps stay missing
-MIN_SIGMA = 0.5            # µg/m³, floor for the uncertainty band
-
-
-# ---------- 1. cleaning ----------
+STUCK_RUN = 6
+SPIKE_MAD = 8.0
+MAX_GAP_TO_FILL = 6
+MIN_SIGMA = 0.5
 
 def flag_hours(pm25: np.ndarray, wind: np.ndarray) -> dict[int, str]:
     """Suspicious hours and the reason for each. Rules first (transparent), then the joint-pattern model."""
@@ -63,7 +60,6 @@ def flag_hours(pm25: np.ndarray, wind: np.ndarray) -> dict[int, str]:
                     flags.setdefault(int(i), "isolated")
     return flags
 
-
 def clean_series(series: Series, flags: dict[int, str]) -> tuple[Series, int]:
     """Removes flagged PM2.5 values and interpolates gaps up to MAX_GAP_TO_FILL hours. Returns (series, removed)."""
     pm = series.pm25.astype(float).copy()
@@ -83,9 +79,6 @@ def clean_series(series: Series, flags: dict[int, str]) -> tuple[Series, int]:
             i += 1
     return Series(hours=series.hours, pm25=pm, wind=series.wind), len(flags)
 
-
-# ---------- 2. features, selection ----------
-
 def _features(series: Series, idx: np.ndarray, horizon: int, clim: np.ndarray) -> np.ndarray:
     pm = series.pm25
     cols = [pm[idx - lag] for lag in LAGS]
@@ -98,6 +91,10 @@ def _features(series: Series, idx: np.ndarray, horizon: int, clim: np.ndarray) -
     cols.append(clim[target_hour])
     return np.column_stack(cols)
 
+def _finite(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    ok = np.isfinite(X).all(axis=1) & np.isfinite(y)
+    return X[ok], y[ok]
+
 
 def _usable(series: Series, horizon: int) -> np.ndarray:
     """Rows with every lag, the wind, and the target present. Rows with a gap are dropped, never filled with guesses."""
@@ -108,7 +105,6 @@ def _usable(series: Series, horizon: int) -> np.ndarray:
         ok &= ~np.isnan(series.pm25[idx - lag])
     return idx[ok]
 
-
 @dataclass
 class Selection:
     chosen: str
@@ -116,6 +112,10 @@ class Selection:
     sigma: dict
     test_points: int
     split: int
+
+def cleaned(series: Series) -> Series:
+    clean, _removed = clean_series(series, flag_hours(series.pm25, series.wind))
+    return clean
 
 
 def select_model(series: Series, horizon: int) -> Selection:
@@ -127,28 +127,25 @@ def select_model(series: Series, horizon: int) -> Selection:
     if len(tr) < MIN_HISTORY or len(te) < MIN_TEST_POINTS:
         raise ValueError(f"need more history for +{horizon} h: {len(tr)} training rows, {len(te)} test rows")
     clim = climatology(Series(series.hours[:split], series.pm25[:split], series.wind[:split]))
-    X_tr, y_tr = _features(series, tr, horizon, clim), series.pm25[tr + horizon]
-    X_te, y_te = _features(series, te, horizon, clim), series.pm25[te + horizon]
-    ridge = Ridge(alpha=1.0).fit(X_tr, y_tr)
+    X_tr, y_tr = _finite(_features(series, tr, horizon, clim), series.pm25[tr + horizon])
+    X_te, y_te = _finite(_features(series, te, horizon, clim), series.pm25[te + horizon])
+    net = NumpyEnsemble().fit(X_tr, y_tr)
     boost = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, max_depth=3, random_state=0).fit(X_tr, y_tr)
-    preds = {"linear_ridge": ridge.predict(X_te), "gradient_boosting": boost.predict(X_te)}
+    preds = {"neural_net": net.predict(X_te), "gradient_boosting": boost.predict(X_te)}
     mae = {k: float(np.mean(np.abs(p - y_te))) for k, p in preds.items()}
     mae["persistence"] = float(np.mean(np.abs(series.pm25[te] - y_te)))
     mae["climatology"] = float(np.mean(np.abs(clim[(series.hours[te] + horizon) % 24] - y_te)))
     sigma = {k: float(max(np.std(y_te - p), MIN_SIGMA)) for k, p in preds.items()}
-    chosen = "gradient_boosting" if mae["gradient_boosting"] < mae["linear_ridge"] * (1 - MARGIN) else "linear_ridge"
+    chosen = "gradient_boosting" if mae["gradient_boosting"] < mae["neural_net"] * (1 - MARGIN) else "neural_net"
     return Selection(chosen=chosen, mae=mae, sigma=sigma, test_points=len(te), split=split)
-
-
-# ---------- 3. the forecast ----------
 
 def forecast_ai(series: Series, horizon: int) -> dict:
     """Chosen model refitted on all usable history, applied to the latest hour."""
     sel = select_model(series, horizon)
     idx = _usable(series, horizon)
     clim = climatology(series)
-    X, y = _features(series, idx, horizon, clim), series.pm25[idx + horizon]
-    model = (Ridge(alpha=1.0) if sel.chosen == "linear_ridge"
+    X, y = _finite(_features(series, idx, horizon, clim), series.pm25[idx + horizon])
+    model = (NumpyEnsemble() if sel.chosen == "neural_net"
              else HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, max_depth=3, random_state=0))
     model.fit(X, y)
     last = len(series.pm25) - 1
@@ -161,10 +158,9 @@ def forecast_ai(series: Series, horizon: int) -> dict:
             "lower80": max(point - forecast.Z80 * sigma, 0.0), "upper80": point + forecast.Z80 * sigma,
             "mae_test": {k: round(v, 3) for k, v in sel.mae.items()}}
 
-
 def advise_ai(series: Series, profile: str, hours: int) -> dict:
     """Advice on the AI forecast, on cleaned history, plus the evidence that it is better than the classic model."""
-    fit(series, hours)                         # same early, clear error as the classic advice
+    fit(series, hours)
     flags = flag_hours(series.pm25, series.wind)
     clean, removed = clean_series(series, flags)
     threshold = forecast.THRESHOLDS[profile]
@@ -177,8 +173,7 @@ def advise_ai(series: Series, profile: str, hours: int) -> dict:
             if h == min(6, hours):
                 mae_ai = f["mae_test"]
         except ValueError:
-            # The AI cannot run for this horizon (too little clean history, or the latest hour was flagged).
-            # Fall back to the classic model on the ORIGINAL series, exactly as before, and say so in the answer.
+
             c = forecast.predict_next(series, h)
             models[str(h)] = "classic_linear"
             point, sigma = c["point"], c["sigma"]
@@ -202,17 +197,13 @@ def advise_ai(series: Series, profile: str, hours: int) -> dict:
                  "method": "backtest on the last 30% of hours; AI on cleaned history, classic on raw history"}
     return out
 
-
-# ---------- backtest report and anomaly list (used by /ml endpoints) ----------
-
 def compare_models(series: Series, horizon: int) -> dict:
-    sel = select_model(series, horizon)
+    sel = select_model(cleaned(series), horizon)
     return {"horizon_h": horizon, "test_points": sel.test_points,
             "mae": {k: round(v, 3) for k, v in sel.mae.items()},
             "chosen": sel.chosen, "margin_required": MARGIN,
-            "note": ("gradient boosting beats ridge by more than the required margin"
-                     if sel.chosen == "gradient_boosting" else "ridge is kept: boosting is not better by the required margin")}
-
+            "note": ("gradient boosting beats the neural net by more than the required margin"
+                     if sel.chosen == "gradient_boosting" else "neural net is kept: boosting is not better by the required margin")}
 
 def detect_anomalies(times: list, pm25: np.ndarray, wind: np.ndarray) -> list[dict]:
     flags = flag_hours(pm25, wind)

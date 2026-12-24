@@ -16,7 +16,6 @@ INSTANT = [
     ("cloud_area_fraction", "cloud_pct"),
 ]
 
-
 def parse(payload: dict) -> ParseResult:
     coords = payload.get("geometry", {}).get("coordinates", [None, None, None])
     out = ParseResult(model_elevation_m=coords[2] if len(coords) > 2 else None)
@@ -30,7 +29,6 @@ def parse(payload: dict) -> ParseResult:
         if "precipitation_amount" in next1:
             out.obs.append(Obs("precip_mm", t, float(next1["precipitation_amount"]), "mm"))
     return out
-
 
 def fetch(lat: float, lon: float, timeout: float = 15) -> ParseResult:
     r = httpx.get(URL, params={"lat": round(lat, 4), "lon": round(lon, 4)},

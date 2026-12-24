@@ -16,8 +16,7 @@ from app.sources.base import AIR_VARS, Obs, ParseResult
 NAME = "sensor_community"
 URL = "https://data.sensor.community/airrohr/v1/filter/"
 RADIUS_KM = 5.0
-MIN_SENSORS = 2     # one sensor can be wrong; a median of one is just that sensor
-
+MIN_SENSORS = 2
 
 def parse(samples: list[dict]) -> ParseResult:
     by_hour: dict[datetime, list[float]] = {}
@@ -34,7 +33,6 @@ def parse(samples: list[dict]) -> ParseResult:
         if len(vals) >= MIN_SENSORS:
             out.obs.append(Obs("pm25", t, float(median(vals)), AIR_VARS["pm25"]))
     return out
-
 
 def fetch(lat: float, lon: float, timeout: float = 20) -> ParseResult:
     r = httpx.get(URL, params={"area": f"{lat},{lon},{RADIUS_KM}"}, timeout=timeout)

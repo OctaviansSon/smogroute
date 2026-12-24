@@ -11,7 +11,6 @@ import time
 
 import httpx
 
-
 def timed(fn, n):
     samples = []
     for _ in range(n):
@@ -22,7 +21,6 @@ def timed(fn, n):
     return {"p50_ms": round(statistics.median(samples), 2),
             "p95_ms": round(samples[int(0.95 * (len(samples) - 1))], 2),
             "mean_ms": round(statistics.fmean(samples), 2)}
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -48,7 +46,6 @@ def main():
     print(f"{'endpoint':34s} {'p50':>9s} {'p95':>9s} {'mean':>9s}")
     for r in rows:
         print(f"{r['endpoint']:34s} {r['p50_ms']:9.2f} {r['p95_ms']:9.2f} {r['mean_ms']:9.2f}")
-
 
 if __name__ == "__main__":
     main()

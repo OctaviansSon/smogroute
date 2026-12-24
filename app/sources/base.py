@@ -13,16 +13,14 @@ WEATHER_VARS = {
 AIR_VARS = {"pm25": "µg/m³"}
 ALL_VARS = {**WEATHER_VARS, **AIR_VARS}
 
-
 @dataclass(frozen=True)
 class Obs:
     variable: str
-    observed_at: datetime        # naive UTC
+    observed_at: datetime
     value: float
     unit: str
-
 
 @dataclass
 class ParseResult:
     obs: list[Obs] = field(default_factory=list)
-    model_elevation_m: float | None = None   # elevation of the grid cell the source actually used, if reported
+    model_elevation_m: float | None = None

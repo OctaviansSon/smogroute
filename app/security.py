@@ -8,7 +8,6 @@ from app.config import settings
 
 log = logging.getLogger("smogroute.security")
 
-
 def require_admin(x_admin_token: str | None = Header(default=None)) -> None:
     if not settings.admin_token:
         return

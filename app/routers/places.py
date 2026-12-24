@@ -22,13 +22,11 @@ log = logging.getLogger("smogroute.ingest")
 
 HIKING_VARIABLES = ["temperature_c", "wind_ms", "gust_ms", "precip_mm", "precip_prob_pct", "cloud_pct"]
 
-
 def _place(db: Session, place_id: int) -> Place:
     p = db.get(Place, place_id)
     if p is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Place not found")
     return p
-
 
 def check_window(start: datetime, end: datetime) -> None:
     if end <= start:
@@ -36,10 +34,8 @@ def check_window(start: datetime, end: datetime) -> None:
     if end - start > MAX_WINDOW:
         raise HTTPException(422, "period is longer than 7 days")
 
-
 def _place_dict(p: Place) -> dict:
     return {"id": p.id, "name": p.name, "lat": p.lat, "lon": p.lon, "elevation_m": p.elevation_m, "kind": p.kind}
-
 
 @router.post("/places", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_place(body: dict, db: Session = Depends(get_db)):
@@ -55,11 +51,9 @@ def create_place(body: dict, db: Session = Depends(get_db)):
     db.refresh(p)
     return _place_dict(p)
 
-
 @router.get("/places")
 def list_places(db: Session = Depends(get_db)):
     return [_place_dict(p) for p in db.scalars(select(Place).order_by(Place.id)).all()]
-
 
 @router.post("/places/{place_id}/ingest", dependencies=[Depends(require_admin)])
 def ingest_place(
@@ -84,7 +78,7 @@ def ingest_place(
     check_window(start, end)
     try:
         result = ingest.fetch_source(source, place, start, end, sensor_id)
-    except Exception as e:  # network or format error from the provider
+    except Exception as e:
         ingest.record_run(db, source, place.name, ok=False, error=f"{type(e).__name__}: {e}")
         log.exception("ingest failed for %s / %s", place.name, source)
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"{source} request failed: {type(e).__name__}: {e}")
@@ -92,7 +86,6 @@ def ingest_place(
     ingest.record_run(db, source, place.name, ok=True, stored=added)
     return {"place_id": place.id, "source": source, "stored": added, "skipped_duplicates": skipped,
             "outside_window": outside, "model_elevation_m": result.model_elevation_m}
-
 
 def _series(db: Session, place_id: int, variable: str, start: datetime, end: datetime,
             adjust_to: float | None = None) -> dict:
@@ -107,7 +100,6 @@ def _series(db: Session, place_id: int, variable: str, start: datetime, end: dat
             v = hiking.adjust_temperature(v, r.model_elevation_m, adjust_to)
         out.setdefault(r.source, {})[r.observed_at] = v
     return out
-
 
 @router.get("/places/{place_id}/reconcile")
 def reconcile_endpoint(
@@ -129,7 +121,6 @@ def reconcile_endpoint(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No observations for this variable and period; ingest first")
     return {"place": place.name, "elevation_adjusted_to_m": adjust, "sources_used": sorted(series),
             "attribution": ingest.attribution(series), **reconcile(series, variable, reference)}
-
 
 @router.get("/places/{place_id}/hiking")
 def hiking_endpoint(
@@ -176,7 +167,6 @@ def hiking_endpoint(
             "model_elevations_m": {s: m for s, m in elev_by_src if m is not None},
             "sources_checked": checks, "hours": rows,
             "note": "Scores are rule-based and documented in app/hiking.py. Not a substitute for mountain forecasts from the local service."}
-
 
 @router.post("/places/{place_id}/import-kazhydromet", status_code=status.HTTP_201_CREATED,
              dependencies=[Depends(require_admin)])

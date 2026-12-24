@@ -13,10 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import argparse
 import json
 
-from app import models  # noqa: F401  (register tables with Base)
+from app import models
 from app.database import SessionLocal
 from app.monitor import build_report
-
 
 def format_text(report: dict) -> str:
     lines = [f"checked at {report['checked_at']} UTC: {'OK' if report['ok'] else 'NEEDS ATTENTION'}", "", "Sources:"]
@@ -30,7 +29,6 @@ def format_text(report: dict) -> str:
         lines += ["", "Problems:"] + [f"  - {p}" for p in report["problems"]]
     return "\n".join(lines)
 
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", action="store_true")
@@ -39,7 +37,6 @@ def main() -> None:
         report = build_report(db)
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else format_text(report))
     sys.exit(0 if report["ok"] else 1)
-
 
 if __name__ == "__main__":
     main()

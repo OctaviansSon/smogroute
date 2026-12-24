@@ -19,10 +19,8 @@ from app.timeutil import utc_now
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
-
 class Question(BaseModel):
     question: str = Field(..., min_length=2, max_length=300)
-
 
 def _envelope(text: str, facts: dict, ai_text: str | None, extra: dict | None = None) -> dict:
     use_ai = assistant.validate(ai_text, facts)
@@ -32,17 +30,14 @@ def _envelope(text: str, facts: dict, ai_text: str | None, extra: dict | None = 
         out.update(extra)
     return out
 
-
 def _brief(system: str, text: str, facts: dict) -> dict:
     ai_text = ai.chat(system, assistant.brief_user_message(facts), max_tokens=200)
     return _envelope(text, facts, ai_text)
-
 
 @router.get("/status")
 def assistant_status():
     st = ai.status()
     return {"ai_available": st["available"] and st["model_present"], **st}
-
 
 @router.get("/brief/district/{district_id}")
 def brief_district(district_id: int, profile: str = "general", hours: int = 12, db: Session = Depends(get_db)):
@@ -58,7 +53,6 @@ def brief_district(district_id: int, profile: str = "general", hours: int = 12, 
     facts = assistant.air_facts(advice, d.name)
     return _brief(assistant.SYSTEM_BRIEF, assistant.air_text(facts), facts)
 
-
 @router.get("/brief/trail/{place_id}")
 def brief_trail(place_id: int, hours: int = 12, db: Session = Depends(get_db)):
     p = db.get(Place, place_id)
@@ -72,7 +66,6 @@ def brief_trail(place_id: int, hours: int = 12, db: Session = Depends(get_db)):
                 "facts": {}, "disclaimer": assistant.DISCLAIMER, "model": ai.model_name()}
     facts = assistant.trail_facts(hiking)
     return _brief(assistant.SYSTEM_BRIEF, assistant.trail_text(facts), facts)
-
 
 @router.post("/ask")
 def ask(body: Question, db: Session = Depends(get_db)):
@@ -92,7 +85,6 @@ def ask(body: Question, db: Session = Depends(get_db)):
         return {**brief_district(d.id, profile=intent["profile"] or "general", hours=12, db=db), "intent": intent}
     p = db.scalar(select(Place).where(Place.name == intent["target"]))
     return {**brief_trail(p.id, hours=12, db=db), "intent": intent}
-
 
 @router.get("/ops")
 def ops_summary(db: Session = Depends(get_db)):

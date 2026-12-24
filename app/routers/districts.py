@@ -9,13 +9,11 @@ from app.schemas import DistrictIn, DistrictOut
 
 router = APIRouter(prefix="/districts", tags=["districts"])
 
-
 def _get(db: Session, district_id: int) -> District:
     d = db.get(District, district_id)
     if d is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "District not found")
     return d
-
 
 @router.post("", response_model=DistrictOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 def create_district(body: DistrictIn, db: Session = Depends(get_db)):
@@ -27,16 +25,13 @@ def create_district(body: DistrictIn, db: Session = Depends(get_db)):
     db.refresh(d)
     return d
 
-
 @router.get("", response_model=list[DistrictOut])
 def list_districts(db: Session = Depends(get_db)):
     return db.scalars(select(District).order_by(District.id)).all()
 
-
 @router.get("/{district_id}", response_model=DistrictOut)
 def get_district(district_id: int, db: Session = Depends(get_db)):
     return _get(db, district_id)
-
 
 @router.put("/{district_id}", response_model=DistrictOut, dependencies=[Depends(require_admin)])
 def update_district(district_id: int, body: DistrictIn, db: Session = Depends(get_db)):
@@ -46,7 +41,6 @@ def update_district(district_id: int, body: DistrictIn, db: Session = Depends(ge
     db.commit()
     db.refresh(d)
     return d
-
 
 @router.delete("/{district_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])
 def delete_district(district_id: int, db: Session = Depends(get_db)):

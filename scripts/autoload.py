@@ -24,7 +24,6 @@ from app.timeutil import utc_now
 
 log = logging.getLogger("smogroute.autoload")
 
-
 def next_run_at(now: datetime, every_minutes: int, delay_minutes: int = 2) -> datetime:
     """The next slot: a multiple of `every_minutes` after `now`, plus a short delay so providers have published."""
     base = now.replace(second=0, microsecond=0)
@@ -32,7 +31,6 @@ def next_run_at(now: datetime, every_minutes: int, delay_minutes: int = 2) -> da
     slot = (minutes_since_midnight // every_minutes + 1) * every_minutes
     day_start = base.replace(hour=0, minute=0)
     return day_start + timedelta(minutes=slot + delay_minutes)
-
 
 def run_forever(pass_fn, every_minutes: int = 60, max_passes: int | None = None,
                 now_fn=utc_now, sleep_fn=time.sleep) -> int:
@@ -57,7 +55,6 @@ def run_forever(pass_fn, every_minutes: int = 60, max_passes: int | None = None,
         sleep_fn(wait)
     return done
 
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true", help="one backfill pass, then exit")
@@ -70,7 +67,6 @@ def main() -> None:
         return
     log.info("autoload started: backfill now, then every %d min", args.every)
     run_forever(pass_fn, every_minutes=args.every)
-
 
 if __name__ == "__main__":
     main()

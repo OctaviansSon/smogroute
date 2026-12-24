@@ -12,10 +12,9 @@ from app.series import coverage
 from app.sources.registry import SOURCES, is_configured
 from app.timeutil import utc_now
 
-PM25_MAX_AGE = timedelta(hours=6)     # OpenAQ publishes with a lag of a few hours; more than this is stale
+PM25_MAX_AGE = timedelta(hours=6)
 WEATHER_MAX_AGE = timedelta(hours=3)
-FORECAST_HORIZON = "12"               # the advice page's default; the district is "ready" if this horizon works
-
+FORECAST_HORIZON = "12"
 
 def source_states(db: Session) -> list[dict]:
     """Health of every source: last successful fetch, last error, values stored in the last 24 hours."""
@@ -41,7 +40,6 @@ def source_states(db: Session) -> list[dict]:
                     "stored_last_24h": int(stored_24h or 0)})
     return out
 
-
 def district_report(db: Session) -> list[dict]:
     """For each district: latest PM2.5 and weather times, history size, forecast readiness, and what is wrong."""
     now = utc_now()
@@ -49,7 +47,7 @@ def district_report(db: Session) -> list[dict]:
     for d in db.scalars(select(District).order_by(District.id)).all():
         cov = coverage(db, d.id)
         last_pm = db.scalar(select(func.max(Reading.observed_at)).where(Reading.district_id == d.id))
-        # Open-Meteo also stores forecast hours; only past weather counts as "current".
+
         last_w = db.scalar(select(func.max(WeatherObs.observed_at))
                            .where(WeatherObs.district_id == d.id, WeatherObs.observed_at <= now))
         problems = []
@@ -67,7 +65,6 @@ def district_report(db: Session) -> list[dict]:
                     "last_weather": last_w.isoformat() if last_w else None,
                     "ready_for_horizon": cov["ready_for_horizon"], "problems": problems})
     return out
-
 
 def build_report(db: Session) -> dict:
     sources = source_states(db)

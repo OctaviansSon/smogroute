@@ -7,18 +7,16 @@ Entries with null coordinates are skipped and listed, so you can fill them in an
 import sys
 from pathlib import Path
 
-# Make the project root importable, so scripts run from any folder (including scripts/).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import json
 from pathlib import Path
 
-from app import models  # noqa: F401
+from app import models
 from app.database import Base, SessionLocal, engine
 from app.models import District, Place
 
 PRESET = Path(__file__).resolve().parent.parent / "app" / "data" / "almaty_presets.json"
-
 
 def load(data: dict, db) -> dict:
     report = {"places": 0, "districts": 0, "skipped": []}
@@ -41,7 +39,6 @@ def load(data: dict, db) -> dict:
     db.commit()
     return report
 
-
 def main():
     Base.metadata.create_all(bind=engine)
     data = json.loads(PRESET.read_text(encoding="utf-8"))
@@ -52,7 +49,6 @@ def main():
         print("skipped (fill coordinates in app/data/almaty_presets.json):")
         for name in r["skipped"]:
             print("  -", name)
-
 
 if __name__ == "__main__":
     main()

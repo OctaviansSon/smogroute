@@ -23,7 +23,6 @@ from app.config import settings
 PRESET = Path(__file__).resolve().parent.parent / "app" / "data" / "almaty_presets.json"
 URL = "https://api.openaq.org/v3/sensors/{id}"
 
-
 def summarize(sensor_id: int, payload: dict) -> dict:
     """Pull the fields that matter out of an OpenAQ v3 sensor response."""
     results = payload.get("results") or []
@@ -41,7 +40,6 @@ def summarize(sensor_id: int, payload: dict) -> dict:
     return {"sensor_id": sensor_id, "name": s.get("name"), "parameter": param,
             "first": first, "last": last, "problem": problem}
 
-
 def check(sensor_id: int, key: str) -> dict:
     try:
         r = httpx.get(URL.format(id=sensor_id), headers={"X-API-Key": key}, timeout=20)
@@ -52,7 +50,6 @@ def check(sensor_id: int, key: str) -> dict:
     if r.status_code != 200:
         return {"sensor_id": sensor_id, "problem": f"HTTP {r.status_code}"}
     return summarize(sensor_id, r.json())
-
 
 def main() -> None:
     if not settings.openaq_api_key:
@@ -76,7 +73,6 @@ def main() -> None:
             print(f"[ok]      {sid} {label}: {info['name']} | {info['parameter']} | "
                   f"first {info['first']} | last {info['last']}")
     sys.exit(1 if bad else 0)
-
 
 if __name__ == "__main__":
     main()

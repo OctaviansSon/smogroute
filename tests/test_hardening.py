@@ -1,10 +1,8 @@
 
 import app.security as sec
 
-
 def test_writes_open_without_token(client):
     assert client.post("/districts", json={"name": "Open", "lat": 43, "lon": 77}).status_code == 201
-
 
 def test_writes_need_admin_token_when_configured(client, monkeypatch):
     monkeypatch.setattr(sec.settings, "admin_token", "secret-123")
@@ -12,8 +10,7 @@ def test_writes_need_admin_token_when_configured(client, monkeypatch):
     ok = client.post("/districts", json={"name": "Locked", "lat": 43, "lon": 77},
                      headers={"X-Admin-Token": "secret-123"})
     assert ok.status_code == 201
-    assert client.get("/districts").status_code == 200          # reads stay public
-
+    assert client.get("/districts").status_code == 200
 
 def test_hiking_window_limits(client):
     pid = client.post("/places", json={"name": "W", "lat": 43, "lon": 77, "elevation_m": 1000}).json()["id"]
@@ -22,14 +19,12 @@ def test_hiking_window_limits(client):
     long = {"start": "2026-03-01T00:00:00", "end": "2026-03-20T00:00:00"}
     assert client.get(f"/places/{pid}/hiking", params=long).status_code == 422
 
-
 def test_status_lists_every_source(client):
     rows = client.get("/status").json()
     names = {r["source"] for r in rows}
     assert {"open_meteo", "met_no", "openweathermap", "openaq", "aqicn", "yandex_weather"} <= names
     assert all(r["state"] in {"ok", "error", "never_run", "no_key"} for r in rows)
     assert next(r for r in rows if r["source"] == "openweathermap")["state"] == "no_key"
-
 
 def test_failed_ingest_is_recorded_in_status(client, monkeypatch):
     import app.ingest as ingest
@@ -45,7 +40,6 @@ def test_failed_ingest_is_recorded_in_status(client, monkeypatch):
     row = next(x for x in client.get("/status").json() if x["source"] == "open_meteo")
     assert row["state"] == "error" and "provider down" in row["last_error"]
 
-
 def test_non_finite_forecast_is_a_422_not_a_500(client, monkeypatch):
     import numpy as np
     import app.forecast as fc
@@ -56,14 +50,12 @@ def test_non_finite_forecast_is_a_422_not_a_500(client, monkeypatch):
     with pytest.raises(ValueError):
         fc.predict_next(s, 1)
 
-
 def test_finite_or_none_removes_nan_and_inf():
     import math
     import numpy as np
     from app.forecast import finite_or_none
     out = finite_or_none({"a": float("nan"), "b": [1.0, math.inf], "c": np.float64("nan"), "d": np.int64(3)})
     assert out == {"a": None, "b": [1.0, None], "c": None, "d": 3}
-
 
 def test_evaluation_with_nan_metric_still_returns_json(client, monkeypatch):
     import app.routers.forecast_api as fa

@@ -13,11 +13,10 @@ Reference choice:
 from datetime import datetime
 from statistics import median
 
-FLOORS = {  # minimum scale per variable, so tiny natural noise is not called an outlier
+FLOORS = {
     "temperature_c": 2.0, "wind_ms": 1.0, "gust_ms": 2.0, "precip_mm": 0.5,
     "precip_prob_pct": 15.0, "cloud_pct": 20.0, "pm25": 5.0,
 }
-
 
 def reconcile(series: dict[str, dict[datetime, float]], variable: str, reference: str = "consensus") -> dict:
     floor = FLOORS.get(variable, 1.0)

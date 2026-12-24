@@ -154,7 +154,6 @@ provider's documented format, the reconciliation rules, the forecast thresholds 
 ## Operations
 
 - After changing code, rebuild the image: `docker compose up --build -d`. The code is copied into the image, so a restart alone runs the old version.
-- Remove leftovers from the old synthetic seed: `python scripts/purge_synthetic.py` (dry run), then `--yes`.
 - Health of everything in one place: `python scripts/check_data.py` (exit code 1 = attention needed) or `GET /monitor`.
 - Check OpenAQ sensors: `python scripts/check_sensors.py`. Look at `last`: a sensor whose last report is months old cannot forecast.
 - Source priority for PM2.5 per hour: measured stations (OpenAQ), then the CAMS model, then the AQICN city feed.

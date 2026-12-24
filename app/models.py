@@ -5,7 +5,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 
-
 class District(Base):
     __tablename__ = "districts"
 
@@ -13,7 +12,6 @@ class District(Base):
     name: Mapped[str] = mapped_column(String(100), unique=True)
     lat: Mapped[float] = mapped_column(Float)
     lon: Mapped[float] = mapped_column(Float)
-
 
 class Reading(Base):
     """Hourly PM2.5 (µg/m³) for one district. Times are stored as naive UTC."""
@@ -26,7 +24,6 @@ class Reading(Base):
     pm25: Mapped[float] = mapped_column(Float)
     source: Mapped[str] = mapped_column(String(50), default="manual")
 
-
 class WeatherObs(Base):
     """Hourly weather for one district: wind (m/s) and temperature (°C). Naive UTC."""
     __tablename__ = "weather"
@@ -38,7 +35,6 @@ class WeatherObs(Base):
     wind_speed: Mapped[float] = mapped_column(Float)
     temperature: Mapped[float] = mapped_column(Float)
 
-
 class Place(Base):
     """A trail / summit (kind='trail') or an air-quality district (kind='district')."""
     __tablename__ = "places"
@@ -49,7 +45,6 @@ class Place(Base):
     lon: Mapped[float] = mapped_column(Float)
     elevation_m: Mapped[float] = mapped_column(Float, default=0)
     kind: Mapped[str] = mapped_column(String(20), default="trail")
-
 
 class Observation(Base):
     """One value from one source. Long format: any source, any variable."""
@@ -65,7 +60,6 @@ class Observation(Base):
     unit: Mapped[str] = mapped_column(String(12))
     model_elevation_m: Mapped[float | None] = mapped_column(Float, default=None)
     fetched_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-
 
 class IngestRun(Base):
     """One line per fetch attempt: feeds the /status page."""

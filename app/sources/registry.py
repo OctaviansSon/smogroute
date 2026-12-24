@@ -6,15 +6,14 @@ half of the grid cell; for stations and city feeds it is an assumption and says 
 from dataclasses import dataclass
 
 from app.config import settings
-from app.sources import aqicn, met_no, open_meteo, open_meteo_air, openaq, openweathermap, yandex_weather  # noqa: F401
-from app.sources import google_weather, sensor_community  # noqa: F401
-
+from app.sources import aqicn, met_no, open_meteo, open_meteo_air, openaq, openweathermap, yandex_weather
+from app.sources import google_weather, sensor_community
 
 @dataclass(frozen=True)
 class SourceInfo:
     name: str
-    kind: str                 # "weather" or "air"
-    needs_key: str | None     # env var name, or None
+    kind: str
+    needs_key: str | None
     hourly: bool
     variables: tuple[str, ...]
     title: str = ""
@@ -22,7 +21,6 @@ class SourceInfo:
     terms_url: str = ""
     coverage_radius_km: float | None = None
     coverage_note: str = ""
-
 
 SOURCES = {
     "open_meteo": SourceInfo(
@@ -73,12 +71,10 @@ SOURCES = {
         coverage_radius_km=15.0, coverage_note="assumed radius of the city-wide feed; not validated"),
 }
 
-
 def key_for(info: SourceInfo) -> str | None:
     if info.needs_key is None:
         return None
     return getattr(settings, info.needs_key.lower(), None)
-
 
 def is_configured(info: SourceInfo) -> bool:
     return info.needs_key is None or bool(key_for(info))

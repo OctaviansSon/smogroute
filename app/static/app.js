@@ -1,17 +1,14 @@
-// SmogRoute front end: plain JavaScript, no build step. Text goes through textContent, never innerHTML.
 (() => {
   const $ = (id) => document.getElementById(id);
   const state = { lang: "ru", theme: "dark", last: { trail: null, air: null }, sourceMap: {} };
   const INGEST_COMMAND = "python scripts/load_presets.py && python scripts/ingest_all.py --days 7";
   const t = (key) => (I18N[state.lang][key] ?? I18N.ru[key] ?? key);
 
-  // ---- theme and language, remembered in localStorage ----
   const applyTheme = () => document.documentElement.setAttribute("data-theme", state.theme);
   const applyLang = () => {
     document.documentElement.lang = state.lang;
     document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
     document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
-    // re-render the last results in the new language
     if (state.last.trail) renderTrail(state.last.trail);
     if (state.last.air) renderAir(state.last.air);
     if (!state.last.air) setStatus($("air-status"), "");
@@ -25,14 +22,12 @@
   $("theme").addEventListener("change", (e) => { state.theme = e.target.value; applyTheme(); savePrefs(); });
   $("lang").addEventListener("change", (e) => { state.lang = e.target.value; applyLang(); savePrefs(); });
 
-  // ---- tabs ----
   document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => {
     writeParams({ tab: btn.dataset.tab });
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.tab));
   }));
 
-  // ---- toasts (short messages, auto-hide) ----
   const toast = (text, kind = "info") => {
     const host = $("toasts");
     const n = el("div", text, `toast ${kind}`);
@@ -40,7 +35,6 @@
     setTimeout(() => n.classList.add("out"), 2600);
     setTimeout(() => n.remove(), 3000);
   };
-  // ---- empty state with the command that fixes it ----
   const emptyState = (container, command) => {
     const box = el("div", null, "empty");
     box.append(el("div", t("empty_title"), "empty-title"), el("div", t("empty_hint"), "muted"));
@@ -57,7 +51,6 @@
     container.replaceChildren(...Array.from({ length: rows }, () => el("div", null, "skel")));
   };
 
-  // ---- helpers ----
   const setStatus = (node, text, isError = false) => { node.textContent = text || ""; node.classList.toggle("error", isError); };
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
@@ -74,7 +67,6 @@
     return body;
   };
   const fmt = (v, d = 1) => (v === null || v === undefined ? "—" : Number(v).toFixed(d));
-  // Backend times are naive UTC. Show them in Almaty time (Asia/Almaty, UTC+5, no DST since 2024).
   const localTime = (iso) => {
     const d = new Date(iso.endsWith("Z") ? iso : iso + "Z");
     if (isNaN(d)) return iso;
@@ -83,7 +75,6 @@
     const v = Object.fromEntries(parts.map((p) => [p.type, p.value]));
     return `${v.year}-${v.month}-${v.day} ${v.hour}:${v.minute}`;
   };
-  // Turn API errors into plain sentences the user can act on.
   const friendly = (msg) => {
     const short = msg.match(/need (\d+) aligned hours for \+(\d+) h, have (\d+)/);
     if (short) return t("err_few_data_n").replace("{need}", short[1]).replace("{have}", short[3]);
@@ -115,7 +106,6 @@
     return box;
   };
 
-  // ---- trails ----
   const loadPlaces = async () => {
     try {
       const places = await api("/places");
@@ -131,7 +121,6 @@
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     return n;
   };
-  // Round the temperature step to 1, 2 or 5 units so ticks land on readable values.
   const niceStep = (span) => {
     const raw = Math.max(span, 4) / 5;
     const pow = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -160,7 +149,6 @@
     const x = (i) => padL + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
     const yT = (v) => padT + (1 - (v - tMin) / (tMax - tMin)) * plotH;
     const yS = (v) => padT + (1 - v / 100) * plotH;
-    // horizontal grid and temperature labels on the left
     for (let v = tMin; v <= tMax + 1e-9; v += step) {
       const y = yT(v);
       const isZero = Math.abs(v) < 1e-9;
@@ -168,18 +156,15 @@
       const lbl = svgEl("text", { x: padL - 8, y: y + 4, "text-anchor": "end", class: "chart-tick" });
       lbl.textContent = `${Math.round(v)}°`; svg.append(lbl);
     }
-    // score labels on the right, same grid
     [0, 50, 100].forEach((v) => {
       const lbl = svgEl("text", { x: W - padR + 14, y: yS(v) + 4, class: "chart-tick chart-tick-score" });
       lbl.textContent = String(v); svg.append(lbl);
     });
-    // score bars behind the line; width scales with the number of hours
     const bw = Math.max(6, Math.min(26, (plotW / n) * 0.55));
     hours.forEach((h, i) => {
       const top = yS(h.score ?? 0);
       svg.append(svgEl("rect", { x: x(i) - bw / 2, y: top, width: bw, height: padT + plotH - top, class: `chart-bar ${h.verdict}` }));
     });
-    // temperature line and points; each point has a hover title with the exact values
     const pts = hours.map((h, i) => (h.temperature_c == null ? null : `${x(i)},${yT(h.temperature_c)}`)).filter(Boolean).join(" ");
     if (pts) svg.append(svgEl("polyline", { points: pts, class: "chart-line" }));
     hours.forEach((h, i) => {
@@ -189,7 +174,6 @@
       title.textContent = `${localTime(h.observed_at).slice(11)} · ${fmt(h.temperature_c)}°C · ${t("col_score")} ${h.score}`;
       c.append(title); svg.append(c);
     });
-    // time labels at evenly spaced hours; the date appears under the first label of each new day
     const every = Math.max(1, Math.ceil(n / (narrow ? 4 : 7)));
     let lastDay = null;
     hours.forEach((h, i) => {
@@ -307,7 +291,6 @@
     }
   });
 
-  // ---- air ----
   const loadDistricts = async () => {
     try {
       const ds = await api("/districts");
@@ -319,7 +302,6 @@
     } catch (e) { setStatus($("air-status"), `${t("err_districts")}: ${e.message}`, true); }
   };
 
-  // ---- what the AI did for this answer: measured facts only, no generated text ----
   const renderAiCard = (a) => {
     const box = $("air-ai");
     if (!a.ai) { box.hidden = true; return; }
@@ -327,7 +309,7 @@
     const models = Object.values(a.ai.model_by_horizon);
     const count = (name) => models.filter((m) => m === name).length;
     const rows = [
-      [t("ai_models"), `${t("ai_ridge")}: ${count("linear_ridge")} · ${t("ai_boost")}: ${count("gradient_boosting")} · ${t("ai_fallback")}: ${count("classic_linear")}`],
+      [t("ai_models"), `${t("ai_ridge")}: ${count("neural_net")} · ${t("ai_boost")}: ${count("gradient_boosting")} · ${t("ai_fallback")}: ${count("classic_linear")}`],
       [t("ai_cleaned"), `${a.ai.cleaned_hours} ${t("ai_cleaned_unit")}`],
     ];
     if (a.ai.improvement_percent !== null && a.ai.improvement_percent !== undefined) {
@@ -374,7 +356,6 @@
     }
   });
 
-  // Tells the user how much history a district has, so "not enough data" comes with numbers.
   const explainCoverage = async (districtId) => {
     const box = $("air-coverage"); box.textContent = "";
     if (!districtId) return;
@@ -388,7 +369,6 @@
     } catch (_) { /* coverage is optional */ }
   };
 
-  // ---- source metadata (names, links) from the API, used for attribution ----
   const loadSourceMap = async () => {
     try {
       const list = await api("/sources");
@@ -400,14 +380,11 @@
     } catch (_) { /* attribution falls back to plain names */ }
   };
 
-  // ---- map (Leaflet, OpenStreetMap tiles) with a coverage circle for the chosen source ----
   let mapInstance = null, mapItems = [], mapCircles = [];
   const openOnTab = (tab, id) => {
     document.querySelector(`.tab[data-tab="${tab}"]`).click();
     if (tab === "trails") $("trail-place").value = id; else $("air-district").value = id;
   };
-  // Draws one circle of the selected source's radius around every marked point.
-  // The radius is an approximation (grid cell or assumed station range), so the note under the select says so.
   const drawCoverage = () => {
     if (!mapInstance) return;
     mapCircles.forEach((c) => c.remove()); mapCircles = [];
@@ -458,7 +435,6 @@
     if (!mapInstance) initMap(); else setTimeout(() => mapInstance.invalidateSize(), 50);
   });
 
-  // ---- model quality tab: backtest for every district and four horizons ----
   let modelLoaded = false;
   const loadModel = async () => {
     if (modelLoaded) return;
@@ -495,7 +471,6 @@
   };
   document.querySelector('.tab[data-tab="model"]').addEventListener("click", () => { loadModel(); loadMlPanel(); });
 
-  // ---- URL state: the open tab and the chosen district/profile can be bookmarked or shared ----
   const readParams = () => new URLSearchParams(location.search);
   const writeParams = (values) => {
     const p = readParams();
@@ -504,7 +479,6 @@
   };
 
   const narrowScreen = () => window.matchMedia("(max-width: 719px)").matches;
-  // ---- air: probability bars per hour, so the next hours can be read at a glance ----
   const renderBars = (steps, threshold) => {
     const host = $("air-bars"); host.replaceChildren();
     if (!steps || !steps.length) { host.hidden = true; return; }
@@ -519,7 +493,6 @@
       fill.style.height = `${Math.max(p, 2)}%`;
       fill.title = `+${s.hours_ahead} h: ${p}% · PM2.5 ${fmt(s.point)} µg/m³`;
       track.append(fill);
-      // on phones only every third hour is labelled, so the labels do not collide
       const label = narrowScreen() && s.hours_ahead % 3 !== 0 ? "" : `+${s.hours_ahead} ${t("hours_short")}`;
       col.append(el("span", `${p}%`, "bar-val"), track, el("span", label, "bar-hour"));
       row.append(col);
@@ -527,7 +500,6 @@
     host.append(row, el("div", t("bars_hint"), "muted chart-legend"));
   };
 
-  // ---- header: how old the newest data is, and how many sources are healthy ----
   const loadFreshness = async () => {
     const chip = $("fresh");
     try {
@@ -545,7 +517,6 @@
     setTimeout(loadFreshness, 60000);
   };
 
-  // ---- machine learning panel on the model tab: model comparison and suspicious values per district ----
   const mlRow = (cells, head = false) => {
     const tr = document.createElement("tr");
     cells.forEach((c) => { const td = document.createElement(head ? "th" : "td"); td.textContent = c; tr.append(td); });
@@ -566,7 +537,7 @@
         const r = await api(`/ml/compare/${d.id}?horizon=6`);
         const m = r.mae;
         tbl.append(mlRow([d.name, r.chosen === "gradient_boosting" ? t("ml_boost") : t("ml_linear"),
-          fmt(m.linear_ridge, 2), fmt(m.gradient_boosting, 2), fmt(r.mae_advice_model, 2),
+          fmt(m.neural_net, 2), fmt(m.gradient_boosting, 2), fmt(r.mae_advice_model, 2),
           fmt(m.persistence, 2), fmt(m.climatology, 2),
           r.chosen === "gradient_boosting" ? t("ml_note_boost") : t("ml_note_linear")]));
       } catch (e) { tbl.append(mlRow([d.name, t("ml_too_little"), "", "", "", "", "", ""])); }
@@ -579,7 +550,6 @@
     cmp.replaceChildren(tbl); an.replaceChildren(anomTbl);
   };
 
-  // ---- init ----
   loadPrefs();
   $("lang").value = state.lang; $("theme").value = state.theme;
   applyTheme(); applyLang();

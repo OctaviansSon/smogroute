@@ -11,7 +11,6 @@ from app.routers.forecast_api import _series_or_422
 
 router = APIRouter(prefix="/ml", tags=["ml"])
 
-
 @router.get("/compare/{district_id}")
 def compare(district_id: int, horizon: int = Query(6, ge=1, le=24), db: Session = Depends(get_db)):
     """Linear, gradient-boosted, persistence and climatology on the same last 30% of hours, with the chosen model."""
@@ -21,7 +20,6 @@ def compare(district_id: int, horizon: int = Query(6, ge=1, le=24), db: Session 
     except ValueError as e:
         raise HTTPException(422, str(e))
     return finite_or_none({"district_id": district_id, "as_of": info["end"], **result})
-
 
 @router.get("/anomalies/{district_id}")
 def anomalies(district_id: int, db: Session = Depends(get_db)):

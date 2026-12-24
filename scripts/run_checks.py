@@ -26,14 +26,14 @@ from app.sources.registry import SOURCES
 
 PRESET = ROOT / "app" / "data" / "almaty_presets.json"
 GROUPS = ["tests", "presets", "links", "live", "sensors", "kazhydromet", "monitor"]
-TEST_POINT = (43.2220, 76.9512)   # Bostandyk district centre, used for the live probes
-
+TEST_POINT = (43.2220, 76.9512)
 
 def run_tests() -> list[Result]:
+    if not (ROOT / "tests").exists():
+        return [Result("tests", "pytest", "skip", "tests folder is not in this image: run on the host")]
     proc = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=ROOT, capture_output=True, text=True)
     last = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "no output"
     return [Result("tests", "pytest", OK if proc.returncode == 0 else FAIL, last)]
-
 
 def run_links() -> list[Result]:
     presets = json.loads(PRESET.read_text(encoding="utf-8"))
@@ -47,7 +47,6 @@ def run_links() -> list[Result]:
         if s.terms_url:
             links[f"terms: {s.title}"] = s.terms_url
     return check_links(links)
-
 
 def run_sensors() -> list[Result]:
     if not settings.openaq_api_key:
@@ -66,9 +65,8 @@ def run_sensors() -> list[Result]:
             out.append(Result("sensors", d["name"], OK, f"last report {info['last']}"))
     return out
 
-
 def run_kazhydromet() -> list[Result]:
-    from app import models  # noqa: F401
+    from app import models
     from app.database import SessionLocal
     from app.models import Observation
     with SessionLocal() as db:
@@ -81,9 +79,8 @@ def run_kazhydromet() -> list[Result]:
             out += check_manual_import(db, pid)
         return out
 
-
 def run_monitor() -> list[Result]:
-    from app import models  # noqa: F401
+    from app import models
     from app.database import SessionLocal
     try:
         with SessionLocal() as db:
@@ -91,26 +88,21 @@ def run_monitor() -> list[Result]:
     except Exception as e:
         return [Result("monitor", "database", FAIL, f"{type(e).__name__}: {e}")]
 
-
 def run_presets() -> list[Result]:
     return check_presets(json.loads(PRESET.read_text(encoding="utf-8")))
-
 
 def run_live() -> list[Result]:
     return check_live_sources(*TEST_POINT)
 
-
 RUNNERS = {"tests": run_tests, "presets": run_presets, "links": run_links, "live": run_live,
            "sensors": run_sensors, "kazhydromet": run_kazhydromet, "monitor": run_monitor}
 NETWORK = {"links", "live", "sensors"}
-
 
 def summarize(results: list[Result]) -> tuple[dict, int]:
     counts = {k: 0 for k in (OK, WARN, FAIL, SKIP)}
     for r in results:
         counts[r.status] += 1
     return counts, (1 if counts[FAIL] else 0)
-
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -143,7 +135,6 @@ def main() -> None:
         print(f"\nsummary: ok={counts[OK]} warn={counts[WARN]} fail={counts[FAIL]} skip={counts[SKIP]}")
         print("RESULT:", "FAILED" if code else "PASSED (warnings are for you to read)")
     sys.exit(code)
-
 
 if __name__ == "__main__":
     main()

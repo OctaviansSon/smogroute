@@ -9,9 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.models import District, Observation, Place, Reading, WeatherObs
 
-AIR_PRIORITY = ["openaq", "sensor_community", "open_meteo_air", "aqicn"]   # PM2.5: first available source wins for each hour
-WEATHER_PRIORITY = ["open_meteo", "met_no", "openweathermap", "yandex_weather", "google_weather"]   # first available source wins for each hour
-
+AIR_PRIORITY = ["openaq", "sensor_community", "open_meteo_air", "aqicn"]
+WEATHER_PRIORITY = ["open_meteo", "met_no", "openweathermap", "yandex_weather", "google_weather"]
 
 def sync_districts(db: Session) -> dict:
     report = {"districts": 0, "readings": 0, "weather": 0}
@@ -24,7 +23,7 @@ def sync_districts(db: Session) -> dict:
         have_r = set(db.scalars(select(Reading.observed_at).where(Reading.district_id == district.id)).all())
         pm = db.scalars(select(Observation).where(Observation.place_id == place.id, Observation.variable == "pm25")
                         .order_by(Observation.observed_at)).all()
-        # Measured stations first; the model and the city-wide feed only fill hours that nothing else covers.
+
         pm.sort(key=lambda o: (AIR_PRIORITY.index(o.source) if o.source in AIR_PRIORITY else len(AIR_PRIORITY), o.observed_at))
         for o in pm:
             if o.observed_at not in have_r:

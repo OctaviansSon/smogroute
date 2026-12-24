@@ -7,7 +7,7 @@ The freezing level is estimated as elevation + T / lapse, which is a rough guide
 LAPSE_C_PER_M = 0.0065
 
 SCORE_RULES = [
-    # (name, test function on the hourly row, penalty)
+
     ("heavy rain", lambda r: (r.get("precip_mm") or 0) >= 1.0, 40),
     ("light rain", lambda r: 0.2 <= (r.get("precip_mm") or 0) < 1.0, 15),
     ("likely precipitation", lambda r: (r.get("precip_prob_pct") or 0) >= 60, 15),
@@ -20,19 +20,16 @@ SCORE_RULES = [
     ("hot", lambda r: r.get("temperature_c") is not None and 28 < r["temperature_c"] <= 30, 10),
 ]
 
-
 def adjust_temperature(t_c: float | None, model_elev_m: float | None, trail_elev_m: float) -> float | None:
     """Temperature at trail elevation. If the source did not report its grid elevation, return the value unchanged."""
     if t_c is None or model_elev_m is None:
         return t_c
     return t_c - LAPSE_C_PER_M * (trail_elev_m - model_elev_m)
 
-
 def freezing_level_m(t_c: float | None, model_elev_m: float | None) -> float | None:
     if t_c is None or model_elev_m is None:
         return None
     return round(model_elev_m + t_c / LAPSE_C_PER_M, 0)
-
 
 def score(row: dict) -> dict:
     points, reasons = 100, []

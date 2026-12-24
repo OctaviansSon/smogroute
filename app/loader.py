@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from app import ingest, models  # noqa: F401  (register tables)
+from app import ingest, models
 from app.database import Base, SessionLocal, engine
 from app.models import Place
 from app.monitor import build_report
@@ -25,15 +25,14 @@ PLACE_SOURCES = {
     "district": ["openaq", "sensor_community", "open_meteo_air", "aqicn", "open_meteo", "met_no",
                  "yandex_weather", "google_weather"],
 }
-AIR_SOURCES = {"openaq", "sensor_community", "open_meteo_air", "aqicn"}   # measured or modelled PM2.5: never store future hours
-
+AIR_SOURCES = {"openaq", "sensor_community", "open_meteo_air", "aqicn"}
 
 def run_ingest(days: int = 7, log=print) -> dict:
     """One full pass. Returns the monitor report so callers can act on `ok` and `problems`."""
     Base.metadata.create_all(bind=engine)
     now = utc_now().replace(minute=0, second=0, microsecond=0)
     start = now - timedelta(days=min(days, 7))
-    end = now + timedelta(hours=48)   # Open-Meteo and MET Norway also return forecast hours
+    end = now + timedelta(hours=48)
     with SessionLocal() as db:
         places = db.scalars(select(Place).order_by(Place.id)).all()
         if not places:

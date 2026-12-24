@@ -8,9 +8,8 @@ from app.sources.base import WEATHER_VARS, Obs, ParseResult
 NAME = "openweathermap"
 URL = "https://api.openweathermap.org/data/2.5/forecast"
 
-
 def parse(payload: dict) -> ParseResult:
-    out = ParseResult(model_elevation_m=None)   # the API does not report the grid elevation
+    out = ParseResult(model_elevation_m=None)
     for item in payload.get("list", []):
         t = datetime.fromtimestamp(item["dt"], tz=timezone.utc).replace(tzinfo=None)
         main, wind = item["main"], item["wind"]
@@ -24,7 +23,6 @@ def parse(payload: dict) -> ParseResult:
         if rain is not None:
             out.obs.append(Obs("precip_mm", t, float(rain), WEATHER_VARS["precip_mm"]))
     return out
-
 
 def fetch(lat: float, lon: float, api_key: str, timeout: float = 15) -> ParseResult:
     r = httpx.get(URL, params={"lat": lat, "lon": lon, "appid": api_key, "units": "metric"}, timeout=timeout)

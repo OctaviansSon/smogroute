@@ -20,10 +20,8 @@ from app.timeutil import utc_now
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
-
 class Question(BaseModel):
     question: str = Field(..., min_length=2, max_length=300)
-
 
 def _envelope(template: str, facts: dict, ai_text: str | None, verdict_key: str | None = None,
               driver: str | None = None, extra: dict | None = None) -> dict:
@@ -31,9 +29,9 @@ def _envelope(template: str, facts: dict, ai_text: str | None, verdict_key: str 
     if accepted:
         reason = None
     elif ai_text is None:
-        reason = "no_response"        # provider off, unreachable, timed out or returned an error
+        reason = "no_response"
     else:
-        reason = "failed_number_check"  # model answered, but it used numbers not in the facts
+        reason = "failed_number_check"
     out = {"text": ai_text if accepted else template, "ai_used": accepted, "ai_reason": reason,
            "ai_last_error": ai.last_error, "driver": driver, "facts": facts,
            "disclaimer": assistant.DISCLAIMER, "model": ai.model_name()}
@@ -41,11 +39,9 @@ def _envelope(template: str, facts: dict, ai_text: str | None, verdict_key: str 
         out.update(extra)
     return out
 
-
 def _unavailable(message: str) -> dict:
     return {"text": message, "ai_used": False, "driver": None, "facts": {}, "disclaimer": assistant.DISCLAIMER,
             "model": ai.model_name()}
-
 
 def district_context(db: Session, district_id: int) -> dict:
     """Latest measured wind and PM2.5 for a district. Only measurements, never forecasts."""
@@ -59,12 +55,10 @@ def district_context(db: Session, district_id: int) -> dict:
             "pm25_last_measured": round(float(pm.pm25), 1) if pm is not None else None,
             "pm25_last_hour_utc": pm.observed_at.strftime("%H:%M") if pm is not None else None}
 
-
 @router.get("/status")
 def ai_status():
     st = ai.status()
     return {"ai_available": st["available"] and st["model_present"], **st}
-
 
 @router.get("/brief/district/{district_id}")
 def brief_district(district_id: int, profile: str = "general", hours: int = 12, db: Session = Depends(get_db)):
@@ -85,7 +79,6 @@ def brief_district(district_id: int, profile: str = "general", hours: int = 12, 
     ai_text = ai.chat(assistant.SYSTEM_BRIEF, assistant.brief_user_message(facts), max_tokens=160)
     return _envelope(template, facts, ai_text, verdict_key=advice["verdict"], driver=driver)
 
-
 @router.get("/brief/trail/{place_id}")
 def brief_trail(place_id: int, hours: int = 12, db: Session = Depends(get_db)):
     p = db.get(Place, place_id)
@@ -100,7 +93,6 @@ def brief_trail(place_id: int, hours: int = 12, db: Session = Depends(get_db)):
     template = assistant.trail_text(facts)
     ai_text = ai.chat(assistant.SYSTEM_BRIEF, assistant.brief_user_message(facts), max_tokens=160)
     return _envelope(template, facts, ai_text)
-
 
 @router.post("/ask")
 def ask(body: Question, db: Session = Depends(get_db)):
@@ -119,7 +111,6 @@ def ask(body: Question, db: Session = Depends(get_db)):
         return {**brief_district(d.id, profile=intent["profile"] or "general", hours=12, db=db), "intent": intent}
     p = db.scalar(select(Place).where(Place.name == intent["target"]))
     return {**brief_trail(p.id, hours=12, db=db), "intent": intent}
-
 
 @router.get("/ops")
 def ops_summary(db: Session = Depends(get_db)):

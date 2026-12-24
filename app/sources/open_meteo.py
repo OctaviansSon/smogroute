@@ -16,7 +16,6 @@ HOURLY = [
     ("cloud_cover", "cloud_pct"),
 ]
 
-
 def request_params(lat: float, lon: float, start: date, end: date) -> dict:
     return {
         "latitude": lat, "longitude": lon,
@@ -24,7 +23,6 @@ def request_params(lat: float, lon: float, start: date, end: date) -> dict:
         "wind_speed_unit": "ms", "timezone": "UTC",
         "start_date": start.isoformat(), "end_date": end.isoformat(),
     }
-
 
 def parse(payload: dict) -> ParseResult:
     hourly = payload["hourly"]
@@ -35,7 +33,6 @@ def parse(payload: dict) -> ParseResult:
             if v is not None:
                 out.obs.append(Obs(var, t, float(v), WEATHER_VARS[var]))
     return out
-
 
 def fetch(lat: float, lon: float, start: date, end: date, timeout: float = 15) -> ParseResult:
     r = httpx.get(URL, params=request_params(lat, lon, start, end), timeout=timeout)
